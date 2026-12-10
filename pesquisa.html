@@ -412,6 +412,9 @@
       })
       .then(function (d) {
         if (!d) { encerrada(null); return; }
+        // Pesquisa com página própria (identificada, layout próprio): o wizard genérico não a
+        // abre — perderia o nome e a empresa obrigatórios e a múltipla escolha.
+        if (d.pagina) { location.replace(d.pagina); return; }
         evento = d.evento;
         if (d.produto) {
           marca = 'AG Educação · ' + d.produto;
