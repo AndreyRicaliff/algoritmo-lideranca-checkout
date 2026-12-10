@@ -266,3 +266,32 @@ abre por um instante com "AG Educação" antes do nome do produto.
 **Em entrevista (30s):** "Um sistema de pesquisa feito para um produto passou a atender dois. Em vez
 de duplicar páginas, pus o nome do produto no roteiro que já vinha do banco, com padrão igual ao
 comportamento antigo. As pesquisas antigas não mudaram e a nova não precisou de deploy próprio."
+
+## 2026-12-10 — [pesquisa] Pesquisa identificada e múltipla escolha, sem mexer nas anônimas
+**Problema:** a Pesquisa de Satisfação 2026 da AG Consultoria (clientes do ano, não turma de evento)
+precisava de duas coisas que o sistema não tinha: "quais serviços você utiliza? marque todos" e
+resposta **com nome e empresa obrigatórios**, vista no mesmo painel `/resultados`. O sistema foi
+desenhado anônimo de propósito (o banco quebra o vínculo do texto com a sessão), e as pesquisas de
+evento têm de continuar assim.
+**Opções:** A) duplicar tabela e painel só para esta pesquisa · B) desligar o anonimato globalmente ·
+C) flag `identificada` no roteiro + RPC de leitura que só responde para essa flag; múltipla escolha
+como tipo `multipla` guardado em máscara de bits · D) múltipla como cinco perguntas "sim/não".
+**Decisão:** C. `nps_respondentes` devolve as linhas com sessão só quando o roteiro diz
+`identificada: true` (pesquisa anônima recebe NPS10); `nps_textos` não mudou. `nps_gravar` recusa
+(NPS09) qualquer resposta de pesquisa identificada antes de todas as perguntas `ident_` da sessão.
+Um trigger impede ligar ou desligar a flag depois da primeira resposta, e `/pesquisa` sem `?e=`
+nunca resolve pesquisa identificada. `multipla` vira um smallint com um bit por opção (até 15).
+A página `/satisfacao-2026` desenha o roteiro que vem do banco (perguntas iguais às do arquivo que o
+Ricaliff mandou), envia a identificação primeiro e o resto em paralelo pelo `/api/nps` existente.
+**Por quê:** é a menor mudança que cumpre o pedido sem abrir brecha nas anônimas: a exceção mora no
+dado da própria pesquisa e o banco a defende (trigger), não a disciplina de quem escreve o front.
+Bitmask mantém a regra "uma linha por sessão e pergunta" e a unicidade da tabela; D poluiria o
+painel com cinco médias sem sentido.
+**Consequências:** o painel ganha uma ficha por respondente só nessa pesquisa; nome e empresa são
+dado pessoal (LGPD) com finalidade declarada na página, mas ainda sem política de privacidade própria
+nem prazo de retenção (PENDENCIAS). Reordenar opções de `multipla` corrompe o histórico, igual a
+`opcao`. Teto de 15 opções por pergunta múltipla.
+**Em entrevista (30s):** "Tinha um sistema anônimo por desenho e precisava de uma pesquisa com nome.
+Em vez de desligar o anonimato, fiz da identificação um atributo da pesquisa que o banco protege:
+a leitura por pessoa só existe onde a pesquisa nasceu identificada, e um trigger impede virar a
+chave depois que alguém respondeu sob outra promessa."

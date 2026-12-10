@@ -21,6 +21,16 @@
 
 ## 🟠 Abertas
 
+- **2026-12-10 — Pesquisa de Satisfação 2026 (`/satisfacao-2026`) coleta nome e empresa sem política
+  própria.** A página declara a finalidade (acompanhar o atendimento, acesso restrito à equipe), mas a
+  política em `apps-script/politica-de-privacidade.html` é a da inscrição do Algoritmo e não serve.
+  Falta decidir o prazo de retenção das respostas identificadas e publicar uma política para clientes
+  da AG Consultoria. (Decisão do Ricaliff/jurídico.)
+- **2026-12-10 — Roteiro `arquitetura-vendas-2026-11` não está no banco.** A migration
+  `20261210_pesquisa_arquitetura_vendas_2026_11.sql` (PR #6) existe no repositório, mas a consulta a
+  `nps_config` em 10/12 não listou a pesquisa: `/pesquisa?e=arquitetura-vendas-2026-11` responde
+  "encerrada". Aplicar a migration se a pesquisa ainda for usada.
+
 - **2026-10-14 — Republicar a lead page do WordPress com o `apps-script/leadpage.html` atual.** A
   cópia publicada é anterior ao painel "Inscrições encerradas": quando a API voltar a responder
   (item de DNS acima), ela recebe `{ encerrado: true }`, cai em "consulte" e, ao enviar, mostra o 410
