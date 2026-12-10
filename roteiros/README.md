@@ -24,6 +24,8 @@ Depois, o cartaz sai pronto em `/qr?e=<slug>` e o painel lista a pesquisa em `/r
 |---|---|
 | `evento` | slug único, minúsculo, só letras/números/hífen. É o que vai na URL do QR |
 | `titulo` | nome exibido no painel e no cartaz (ex.: `2ª turma — Dia 1`) |
+| `produto` | opcional, até 60 caracteres: o produto da AG Educação no cabeçalho da pesquisa e do cartaz (ex.: `Arquitetura de Vendas`). Ausente = `O Algoritmo da Liderança`, o padrão das pesquisas anteriores a 12/2026 |
+| `tagline` | opcional, até 80 caracteres, só com `produto`: a frase do cartaz do QR; a última frase sai em negrito (ex.: `Vender não é talento. É arquitetura.`). Ausente com `produto` = cartaz sem frase |
 | `periodo` | texto livre só para exibição (ex.: `18/09/2026`) |
 | `dia` | `AAAA-MM-DD`. É como `/pesquisa` sem parâmetro descobre a pesquisa de hoje |
 | `aberto` | `true` coleta; `false` congela (o painel continua mostrando os resultados) |

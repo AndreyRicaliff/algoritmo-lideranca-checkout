@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#E8B23A">
 <meta name="robots" content="noindex">
-<title>Avaliação — O Algoritmo da Liderança</title>
+<title>Avaliação — AG Educação</title>
 <style>
   :root {
     --accent:#E8B23A; --accent-ink:#3a2b06; --text:#1f2430; --muted:#6b7280;
@@ -91,7 +91,7 @@
 </head>
 <body>
 <div class="wrap">
-  <span class="eyebrow">AG Educação · O Algoritmo da Liderança</span>
+  <span class="eyebrow" id="marca">AG Educação</span>
   <h1 id="titulo">Avaliação do treinamento</h1>
   <p class="sub" id="sub">leva menos de 3 minutos · anônima (identificar-se é opcional)</p>
   <div class="progress" aria-hidden="true"><b id="barra"></b></div>
@@ -109,6 +109,9 @@
   var rotulos = [];
   var passo = 0;
   var evento = null;      // slug da pesquisa; só se sabe depois de carregar o roteiro
+  // A marca também vem do roteiro: o hub atende mais de um produto da AG Educação, e um
+  // nome fixo aqui mostraria o produto errado a quem avalia outro evento.
+  var marca = 'AG Educação';
   var sessao = null;
   var respostas = {};
   var fila = [];
@@ -362,7 +365,7 @@
     div.innerHTML =
       '<div class="icone"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></div>' +
       '<h2>Obrigado!</h2><p>Sua avaliação ajuda a construir as próximas turmas.</p>' +
-      '<p><b>AG Educação · O Algoritmo da Liderança</b></p>';
+      '<p><b>' + esc(marca) + '</b></p>';
     var aviso = avisoFila();
     aviso.textContent = 'Algumas respostas aguardam conexão — deixe a página aberta um instante.';
     div.appendChild(aviso);
@@ -391,7 +394,7 @@
       '<h2>Avaliação encerrada</h2>' +
       '<p>' + (titulo ? esc(titulo) + ' já foi ' : 'Esta avaliação já foi ') +
       'fechada — obrigado por participar!</p>' +
-      '<p><b>AG Educação · O Algoritmo da Liderança</b></p>';
+      '<p><b>' + esc(marca) + '</b></p>';
     palco.replaceChildren(div);
   }
 
@@ -410,6 +413,11 @@
       .then(function (d) {
         if (!d) { encerrada(null); return; }
         evento = d.evento;
+        if (d.produto) {
+          marca = 'AG Educação · ' + d.produto;
+          document.getElementById('marca').textContent = marca;
+          document.title = 'Avaliação — ' + d.produto;
+        }
         iniciarEstado();             // só agora as chaves de storage existem, já por pesquisa
         if (!d.aberto) { encerrada(d.titulo); return; }
 

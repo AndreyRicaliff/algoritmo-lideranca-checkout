@@ -9,7 +9,7 @@
     "texto": "Escolher o domínio canônico (recriar o CNAME algoritmo ou adotar educacao) e setar WHATSAPP_FALLBACK no Vercel (PENDENCIAS.md, críticas).",
     "quem": "Ricaliff"
   },
-  "atualizadoEm": "2026-11-17",
+  "atualizadoEm": "2026-12-10",
   "portoes": {
     "F1.problema": { "estado": "feito", "evidencia": "README.md" },
     "F1.sucesso": { "estado": "pendente" },
