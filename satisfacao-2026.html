@@ -1,0 +1,532 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#5b2b82">
+<meta name="robots" content="noindex">
+<title>Pesquisa de Satisfação 2026 — AG Consultoria</title>
+<link rel="icon" href="/assets/ag-emblema.svg" type="image/svg+xml">
+<style>
+  :root {
+    --roxo:#5b2b82; --roxo-escuro:#3d1a5c; --roxo-claro:#9b6bd0;
+    --roxo-suave:#f4eefa; --roxo-borda:#e4d8f0; --anel:rgba(91,43,130,.28);
+    --tx:#1e1729; --mu:#615a6e; --bg:#ffffff; --fundo:#faf8fd; --erro:#b3261e;
+  }
+  * { box-sizing:border-box; }
+  html { scroll-padding-top:16px; }
+  body { margin:0; background:var(--fundo); color:var(--tx);
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif; line-height:1.5;
+    padding-bottom:env(safe-area-inset-bottom,0px); }
+
+  /* topo roxo com a marca */
+  .topo { background:linear-gradient(135deg,var(--roxo-escuro) 0%,var(--roxo) 60%,#7a45ad 100%);
+    color:#fff; padding:calc(28px + env(safe-area-inset-top,0px)) 20px 74px; text-align:center;
+    position:relative; overflow:hidden; }
+  .topo::after { content:""; position:absolute; inset:auto -10% -60px -10%; height:120px;
+    background:var(--fundo); border-radius:50% 50% 0 0 / 100% 100% 0 0; }
+  .marca { display:inline-flex; align-items:center; gap:12px; background:#fff; border-radius:999px;
+    padding:9px 18px 9px 12px; box-shadow:0 8px 24px rgba(30,10,50,.25); }
+  .marca img { width:46px; height:auto; display:block; }
+  .marca span { font-size:13px; font-weight:800; letter-spacing:.22em; color:var(--roxo); }
+  .topo h1 { font-family:Georgia,"Times New Roman",serif; font-weight:700; font-size:30px;
+    line-height:1.2; margin:22px auto 10px; max-width:460px; }
+  .topo .lede { font-size:16px; margin:0 auto; max-width:440px; color:#efe6f8; }
+
+  .wrap { max-width:580px; margin:-46px auto 0; padding:0 16px 48px; position:relative; z-index:1; }
+  .progresso { position:sticky; top:8px; z-index:5; background:rgba(255,255,255,.96);
+    backdrop-filter:blur(6px); padding:10px 14px; margin-bottom:16px; border-radius:14px;
+    border:1px solid var(--roxo-borda); box-shadow:0 8px 22px rgba(61,26,92,.1); }
+  .progresso .barra { height:6px; background:var(--roxo-borda); border-radius:999px; overflow:hidden; }
+  .progresso .barra b { display:block; height:100%; width:0; border-radius:999px;
+    background:linear-gradient(90deg,var(--roxo-claro),var(--roxo)); transition:width .3s ease; }
+  .progresso p { margin:6px 0 0; font-size:12px; color:var(--mu); text-align:right; }
+
+  .card { background:var(--bg); border:1px solid var(--roxo-borda); border-radius:18px;
+    padding:22px 18px; margin-bottom:16px; box-shadow:0 10px 30px rgba(61,26,92,.07); }
+  .card-cab { display:flex; gap:12px; align-items:flex-start; margin-bottom:14px; }
+  .num { flex:0 0 auto; width:30px; height:30px; border-radius:50%; background:var(--roxo-suave);
+    color:var(--roxo); font-weight:800; font-size:14px; display:flex; align-items:center;
+    justify-content:center; margin-top:2px; }
+  h2 { font-family:Georgia,"Times New Roman",serif; font-size:21px; line-height:1.25; margin:0 0 4px; }
+  .hint { color:var(--mu); font-size:14px; margin:0; }
+
+  button { font:inherit; color:inherit; }
+  button:focus-visible, input:focus-visible, textarea:focus-visible {
+    outline:3px solid var(--roxo); outline-offset:2px; }
+
+  .chips { display:flex; flex-wrap:wrap; gap:8px; }
+  .chip { min-height:44px; padding:10px 16px; font-size:15px; border-radius:999px; cursor:pointer;
+    background:var(--bg); border:1.5px solid var(--roxo-borda); display:inline-flex; align-items:center; gap:8px;
+    transition:background .15s,border-color .15s,color .15s; }
+  .chip::before { content:""; width:16px; height:16px; border-radius:5px; border:2px solid var(--roxo-borda);
+    flex:0 0 auto; transition:background .15s,border-color .15s; }
+  .chip[aria-pressed="true"] { background:var(--roxo); border-color:var(--roxo); color:#fff; font-weight:700; }
+  .chip[aria-pressed="true"]::before { border-color:#fff; background:#fff
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235b2b82' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") center/12px no-repeat; }
+
+  .crit { padding:14px 0; border-top:1px solid var(--roxo-borda); border-radius:8px; }
+  .crit:first-child { border-top:0; padding-top:2px; }
+  .crit p { margin:0 0 10px; font-size:16px; font-weight:600; }
+  .escala { display:grid; grid-template-columns:repeat(5,1fr); gap:8px; }
+  .nps { display:grid; grid-template-columns:repeat(6,1fr); gap:8px; }
+  .escala button, .nps button { min-height:48px; border-radius:12px; font-size:17px; font-weight:700;
+    font-variant-numeric:tabular-nums; cursor:pointer; background:var(--roxo-suave);
+    border:1.5px solid transparent; color:var(--roxo-escuro);
+    transition:background .15s,color .15s,transform .1s; }
+  .escala button:hover, .nps button:hover { border-color:var(--roxo-claro); }
+  .escala button:active, .nps button:active { transform:scale(.96); }
+  .escala button[aria-pressed="true"], .nps button[aria-pressed="true"] {
+    background:var(--roxo); color:#fff; box-shadow:0 6px 14px rgba(91,43,130,.3); }
+  .ends { display:flex; justify-content:space-between; gap:10px; color:var(--mu); font-size:12px; margin-top:8px; }
+  .faltando { box-shadow:0 0 0 2px var(--erro); padding-left:10px; padding-right:10px; }
+  .aviso-campo { color:var(--erro); font-size:13px; margin:8px 0 0; font-weight:600; }
+
+  label.l { display:block; font-weight:700; font-size:15px; margin:14px 0 6px; }
+  label.l:first-of-type { margin-top:0; }
+  label.l .obr { color:var(--roxo); }
+  textarea, input.campo { width:100%; font:inherit; font-size:16px; color:var(--tx); background:var(--bg);
+    border:1.5px solid var(--roxo-borda); border-radius:12px; padding:12px 14px; }
+  textarea { min-height:96px; resize:vertical; }
+  textarea:focus, input.campo:focus { border-color:var(--roxo); }
+  input.campo[aria-invalid="true"] { border-color:var(--erro); }
+  .lgpd { font-size:12.5px; color:var(--mu); background:var(--roxo-suave); border-radius:10px;
+    padding:10px 12px; margin:14px 0 0; }
+  .hp { position:absolute; left:-9999px; width:1px; height:1px; overflow:hidden; }
+
+  .err { color:var(--erro); font-size:14px; font-weight:600; text-align:center; min-height:22px; margin:0 0 10px; }
+  .go { display:flex; align-items:center; justify-content:center; gap:10px; width:100%; min-height:56px;
+    border:0; border-radius:14px; padding:16px; font-size:17px; font-weight:800; cursor:pointer; color:#fff;
+    background:linear-gradient(135deg,#7a45ad,var(--roxo) 55%,var(--roxo-escuro));
+    box-shadow:0 12px 28px rgba(91,43,130,.32); transition:transform .1s,opacity .15s; }
+  .go:active { transform:scale(.99); }
+  .go:disabled { opacity:.6; cursor:progress; }
+
+  .estado { text-align:center; padding:34px 20px; }
+  .estado .icone { width:68px; height:68px; border-radius:50%; margin:0 auto 16px; display:flex;
+    align-items:center; justify-content:center; background:var(--roxo-suave); color:var(--roxo); }
+  .estado h2 { margin-bottom:8px; }
+  .estado .hint { max-width:400px; margin:0 auto; }
+  .estado .sec { margin-top:20px; font:inherit; font-size:14px; font-weight:700; color:var(--roxo);
+    background:none; border:1.5px solid var(--roxo-borda); border-radius:12px; padding:12px 18px;
+    min-height:44px; cursor:pointer; }
+  .skeleton { border-radius:18px; height:200px; margin-bottom:16px;
+    background:linear-gradient(100deg,#efe8f7 30%,#f8f4fc 45%,#efe8f7 60%);
+    background-size:200% 100%; animation:sk 1.2s infinite linear; }
+  @keyframes sk { to { background-position:-200% 0; } }
+  .foot { text-align:center; color:var(--mu); font-size:13px; margin-top:24px; }
+  .foot b { color:var(--roxo); }
+
+  @media (max-width:380px) {
+    .topo h1 { font-size:26px; }
+    .escala, .nps { gap:6px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before { transition:none !important; animation:none !important; }
+    html { scroll-behavior:auto; }
+  }
+</style>
+</head>
+<body>
+<header class="topo">
+  <div class="marca"><img src="/assets/ag-emblema.svg" alt="" width="46" height="23"><span>AG CONSULTORIA</span></div>
+  <h1>Como foi o seu ano com a AG?</h1>
+  <p class="lede" id="lede">Para fechar 2026, queremos ouvir quem mais importa: você. São cerca de 3 minutos e cada resposta nos ajuda a melhorar.</p>
+</header>
+
+<main class="wrap">
+  <div id="palco"><div class="skeleton"></div><div class="skeleton"></div></div>
+  <p class="foot"><b>AG Consultoria</b> · Muito além da contabilidade</p>
+</main>
+
+<script>
+(function () {
+  'use strict';
+  // A pesquisa (perguntas, opções, textos) vem do banco pelo /api/nps-perguntas — a mesma
+  // fonte do painel /resultados. Esta página só desenha: nenhuma lista de perguntas aqui.
+  var EVENTO = 'ag-satisfacao-2026';
+  var palco = document.getElementById('palco');
+  var roteiro = null;
+  var sessao = null;
+  var st = { respostas: {} };     // id -> número (escala/nps), máscara (multipla) ou texto
+  var obrigatorias = [];          // ids que precisam de resposta para enviar
+  var barra = null, contador = null;
+
+  function chave(base) { return 'nps:' + EVENTO + ':' + base; }
+  function ls(k, v) {
+    try {
+      if (arguments.length === 2) {
+        if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v));
+        return v;
+      }
+      var x = localStorage.getItem(k);
+      return x === null ? null : JSON.parse(x);
+    } catch (e) { return null; }
+  }
+  function novoUuid() {
+    return (crypto.randomUUID && crypto.randomUUID()) ||
+      'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g, function () {
+        return Math.floor(Math.random() * 16).toString(16);
+      });
+  }
+  function mk(tag, cls, txt) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (txt !== undefined && txt !== null) e.textContent = txt;
+    return e;
+  }
+  function salvarRascunho() { ls(chave('rascunho'), st.respostas); }
+  var reduzido = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // ---- progresso das obrigatórias ----
+  function respondida(id) {
+    var v = st.respostas[id];
+    return typeof v === 'number' || (typeof v === 'string' && v.trim().length >= 2);
+  }
+  function atualizarProgresso() {
+    if (!barra) return;
+    var feitas = obrigatorias.filter(respondida).length;
+    barra.style.width = Math.round((feitas / obrigatorias.length) * 100) + '%';
+    contador.textContent = feitas === obrigatorias.length
+      ? 'Tudo certo — é só enviar'
+      : feitas + ' de ' + obrigatorias.length + ' respostas obrigatórias';
+  }
+
+  function cabecalho(card, n, s, idTitulo) {
+    var cab = mk('div', 'card-cab');
+    cab.appendChild(mk('span', 'num', String(n)));
+    var txt = mk('div');
+    var h = mk('h2', null, s.titulo);
+    h.id = idTitulo;
+    txt.appendChild(h);
+    if (s.sub) txt.appendChild(mk('p', 'hint', s.sub));
+    cab.appendChild(txt);
+    card.appendChild(cab);
+  }
+
+  // Grupo de botões de escolha única (escala 1-5 ou 0-10).
+  function grade(q, de, ate, cls, rotulo) {
+    var g = mk('div', cls);
+    g.setAttribute('role', 'group');
+    g.setAttribute('aria-label', rotulo);
+    for (var v = de; v <= ate; v++) (function (v) {
+      var b = mk('button', null, String(v));
+      b.type = 'button';
+      b.setAttribute('aria-pressed', String(st.respostas[q.id] === v));
+      b.onclick = function () {
+        st.respostas[q.id] = v; salvarRascunho();
+        g.querySelectorAll('button').forEach(function (x) { x.setAttribute('aria-pressed', 'false'); });
+        b.setAttribute('aria-pressed', 'true');
+        limparFalta(document.getElementById('q-' + q.id));
+        atualizarProgresso();
+      };
+      g.appendChild(b);
+    })(v);
+    return g;
+  }
+
+  function ends(a, b) {
+    var e = mk('div', 'ends');
+    e.appendChild(mk('span', null, a));
+    e.appendChild(mk('span', null, b));
+    return e;
+  }
+
+  function limparFalta(el) {
+    if (!el) return;
+    el.classList.remove('faltando');
+    var a = el.querySelector('.aviso-campo');
+    if (a) a.remove();
+  }
+
+  function montar() {
+    var secoes = roteiro.secoes || [];
+    var rot = roteiro.escalaRotulos || [];
+    var form = mk('form');
+    form.noValidate = true;
+    form.id = 'form';
+
+    var prog = mk('div', 'progresso');
+    prog.setAttribute('aria-live', 'polite');
+    var trilho = mk('div', 'barra');
+    barra = mk('b');
+    trilho.appendChild(barra);
+    contador = mk('p');
+    prog.appendChild(trilho);
+    prog.appendChild(contador);
+    form.appendChild(prog);
+
+    obrigatorias = [];
+    secoes.forEach(function (s, si) {
+      var card = mk('section', 'card');
+      var idTitulo = 'sec-' + s.id;
+      card.setAttribute('aria-labelledby', idTitulo);
+      cabecalho(card, si + 1, s, idTitulo);
+      var ehIdent = s.perguntas.every(function (q) { return q.id.indexOf('ident_') === 0; });
+      var primeiraEscala = true;
+
+      s.perguntas.forEach(function (q) {
+        if (q.tipo === 'multipla') {
+          var box = mk('div', 'chips');
+          box.id = 'q-' + q.id;
+          box.setAttribute('role', 'group');
+          box.setAttribute('aria-labelledby', idTitulo);
+          (q.opcoes || []).forEach(function (o, i) {
+            var b = mk('button', 'chip', o);
+            b.type = 'button';
+            var bit = 1 << i;
+            b.setAttribute('aria-pressed', String(!!((st.respostas[q.id] || 0) & bit)));
+            b.onclick = function () {
+              var m = (st.respostas[q.id] || 0) ^ bit;
+              if (m) st.respostas[q.id] = m; else delete st.respostas[q.id];
+              b.setAttribute('aria-pressed', String(!!(m & bit)));
+              salvarRascunho();
+            };
+            box.appendChild(b);
+          });
+          card.appendChild(box);
+        } else if (q.tipo === 'escala' || q.tipo === 'nps') {
+          obrigatorias.push(q.id);
+          var linha = mk('div', 'crit');
+          linha.id = 'q-' + q.id;
+          // NPS sozinho no cartão: o título do cartão já é a pergunta, não repete o texto
+          if (q.tipo === 'escala') linha.appendChild(mk('p', null, q.texto));
+          linha.appendChild(q.tipo === 'nps'
+            ? grade(q, 0, 10, 'nps', q.texto)
+            : grade(q, 1, 5, 'escala', q.texto));
+          if (q.tipo === 'nps') {
+            linha.appendChild(ends('0 · ' + (q.min || ''), '10 · ' + (q.max || '')));
+          } else if (primeiraEscala && rot.length === 5) {
+            linha.appendChild(ends('1 · ' + rot[0], '5 · ' + rot[4]));
+            primeiraEscala = false;
+          }
+          card.appendChild(linha);
+        } else if (q.tipo === 'texto') {
+          var ident = q.id.indexOf('ident_') === 0;
+          if (ident) obrigatorias.push(q.id);
+          var lab = mk('label', 'l', q.texto);
+          lab.htmlFor = 'campo-' + q.id;
+          if (ident) {
+            var o = mk('span', 'obr', ' *');
+            o.setAttribute('aria-hidden', 'true');
+            lab.appendChild(o);
+          }
+          var c = mk(ident ? 'input' : 'textarea', ident ? 'campo' : null);
+          c.id = 'campo-' + q.id;
+          c.maxLength = q.max || 1000;
+          if (ident) {
+            c.type = 'text';
+            c.required = true;
+            c.placeholder = q.texto;
+            c.autocomplete = q.id === 'ident_nome' ? 'name' : q.id === 'ident_empresa' ? 'organization' : 'off';
+          }
+          if (typeof st.respostas[q.id] === 'string') c.value = st.respostas[q.id];
+          c.addEventListener('input', function () {
+            var v = c.value;
+            if (v.trim()) st.respostas[q.id] = v; else delete st.respostas[q.id];
+            if (ident && respondida(q.id)) { c.removeAttribute('aria-invalid'); limparFalta(document.getElementById('q-' + q.id)); }
+            salvarRascunho();
+            atualizarProgresso();
+          });
+          var wrap = mk('div');
+          wrap.id = 'q-' + q.id;
+          wrap.appendChild(lab);
+          wrap.appendChild(c);
+          card.appendChild(wrap);
+        } else if (q.tipo === 'opcao') {
+          // não usado nesta pesquisa; se o roteiro ganhar uma, ela aparece como lista única
+          var g = mk('div', 'chips');
+          g.id = 'q-' + q.id;
+          (q.opcoes || []).forEach(function (o, i) {
+            var b = mk('button', 'chip', o);
+            b.type = 'button';
+            b.setAttribute('aria-pressed', String(st.respostas[q.id] === i));
+            b.onclick = function () {
+              st.respostas[q.id] = i; salvarRascunho();
+              g.querySelectorAll('button').forEach(function (x) { x.setAttribute('aria-pressed', 'false'); });
+              b.setAttribute('aria-pressed', 'true');
+            };
+            g.appendChild(b);
+          });
+          card.appendChild(g);
+        }
+      });
+
+      if (ehIdent && roteiro.identificada) {
+        card.appendChild(mk('p', 'lgpd',
+          'Seu nome e sua empresa são usados apenas para a AG acompanhar o seu atendimento. ' +
+          'As respostas ficam com acesso restrito à equipe da AG.'));
+      }
+      form.appendChild(card);
+    });
+
+    var hp = mk('input', 'hp');
+    hp.type = 'text'; hp.name = 'site'; hp.id = 'hp'; hp.tabIndex = -1; hp.autocomplete = 'off';
+    hp.setAttribute('aria-hidden', 'true');
+    form.appendChild(hp);
+
+    var err = mk('p', 'err');
+    err.id = 'err';
+    err.setAttribute('role', 'alert');
+    form.appendChild(err);
+    var go = mk('button', 'go', 'Enviar minha avaliação');
+    go.type = 'submit';
+    go.id = 'send';
+    form.appendChild(go);
+    form.addEventListener('submit', function (e) { e.preventDefault(); enviar(go, err); });
+
+    palco.replaceChildren(form);
+    atualizarProgresso();
+  }
+
+  // ---- validação: aponta cada pergunta que falta, ao lado dela ----
+  function validar() {
+    var faltam = obrigatorias.filter(function (id) { return !respondida(id); });
+    faltam.forEach(function (id) {
+      var el = document.getElementById('q-' + id);
+      if (!el || el.querySelector('.aviso-campo')) return;
+      el.classList.add('faltando');
+      var campo = document.getElementById('campo-' + id);
+      if (campo) campo.setAttribute('aria-invalid', 'true');
+      el.appendChild(mk('p', 'aviso-campo', campo ? 'Campo obrigatório.' : 'Escolha uma nota.'));
+    });
+    return faltam;
+  }
+
+  function post(item) {
+    item.sessao = sessao;
+    item.evento = EVENTO;
+    item.site = document.getElementById('hp').value;
+    return fetch('/api/nps', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(item),
+    }).then(function (r) {
+      if (r.ok || r.status === 204) return;
+      return r.json().catch(function () { return {}; }).then(function (b) {
+        var e = new Error((b && b.error) || 'falha ' + r.status);
+        e.status = r.status;
+        throw e;
+      });
+    });
+  }
+
+  function itemDe(q) {
+    var v = st.respostas[q.id];
+    if (v === undefined) return null;
+    if (q.tipo === 'texto') {
+      v = String(v).trim();
+      return v ? { pergunta_id: q.id, tipo: 'texto', texto: v.slice(0, q.max || 1000) } : null;
+    }
+    return { pergunta_id: q.id, tipo: q.tipo, valor: v };
+  }
+
+  // Identificação primeiro (o banco recusa o resto sem ela), depois o resto em paralelo.
+  // Cada envio é upsert por sessão+pergunta: tentar de novo após uma falha não duplica nada.
+  function enviar(go, err) {
+    err.textContent = '';
+    var faltam = validar();
+    if (faltam.length) {
+      var temNota = faltam.some(function (id) { return id.indexOf('ident_') !== 0; });
+      var temIdent = faltam.some(function (id) { return id.indexOf('ident_') === 0; });
+      err.textContent = temNota && temIdent
+        ? 'Responda todas as notas de 1 a 5, a chance de indicar a AG e informe seu nome e empresa.'
+        : temNota ? 'Responda todas as notas de 1 a 5 e a chance de indicar a AG.'
+        : 'Informe seu nome e sua empresa para enviar.';
+      var alvo = document.getElementById('q-' + faltam[0]);
+      if (alvo) alvo.scrollIntoView({ behavior: reduzido ? 'auto' : 'smooth', block: 'center' });
+      return;
+    }
+    var todas = [];
+    roteiro.secoes.forEach(function (s) { todas = todas.concat(s.perguntas); });
+    var ident = todas.filter(function (q) { return q.id.indexOf('ident_') === 0; });
+    var resto = todas.filter(function (q) { return q.id.indexOf('ident_') !== 0; });
+
+    go.disabled = true;
+    go.textContent = 'Enviando…';
+    ident.reduce(function (p, q) {
+      return p.then(function () { var i = itemDe(q); return i && post(i); });
+    }, Promise.resolve())
+      .then(function () {
+        return Promise.all(resto.map(itemDe).filter(Boolean).map(post));
+      })
+      .then(function () {
+        ls(chave('enviado'), new Date().toISOString());
+        obrigado();
+      })
+      .catch(function (e) {
+        if (e && e.status === 409) { encerrada(); return; }
+        go.disabled = false;
+        go.textContent = 'Tentar enviar de novo';
+        err.textContent = (e && e.status && e.status < 500 && e.message)
+          ? e.message
+          : 'Não foi possível enviar agora. Confira a conexão e tente de novo — suas respostas continuam aqui.';
+      });
+  }
+
+  function estado(icone, titulo, texto, botao) {
+    var c = mk('div', 'card estado');
+    var i = mk('div', 'icone');
+    i.innerHTML = icone;
+    c.appendChild(i);
+    c.appendChild(mk('h2', null, titulo));
+    c.appendChild(mk('p', 'hint', texto));
+    if (botao) c.appendChild(botao);
+    palco.replaceChildren(c);
+    window.scrollTo(0, 0);
+  }
+  var ICONE_OK = '<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
+  var ICONE_ALERTA = '<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 8v5M12 16.5v.5"/><circle cx="12" cy="12" r="9"/></svg>';
+
+  function obrigado() {
+    var b = mk('button', 'sec', 'Enviar outra avaliação');
+    b.type = 'button';
+    // outra pessoa no mesmo aparelho: sessão nova, formulário em branco
+    b.onclick = function () {
+      ls(chave('enviado'), null); ls(chave('rascunho'), null);
+      sessao = novoUuid();
+      ls(chave('sessao'), sessao);
+      st.respostas = {};
+      montar();
+      window.scrollTo(0, 0);
+    };
+    estado(ICONE_OK, 'Obrigado pela sua opinião!',
+      'Recebemos suas respostas. Elas vão ajudar a AG a fazer um 2027 ainda melhor.', b);
+  }
+  function encerrada() {
+    estado(ICONE_ALERTA, 'Pesquisa encerrada',
+      'Esta pesquisa já foi fechada. Obrigado pelo interesse em ajudar a AG!');
+  }
+  function falhaCarga() {
+    var b = mk('button', 'sec', 'Tentar novamente');
+    b.type = 'button';
+    b.onclick = carregar;
+    estado(ICONE_ALERTA, 'Não carregou', 'Confira a conexão e tente de novo.', b);
+  }
+
+  function carregar() {
+    palco.innerHTML = '<div class="skeleton"></div><div class="skeleton"></div>';
+    fetch('/api/nps-perguntas?e=' + EVENTO)
+      .then(function (r) {
+        if (r.status === 404) return null;
+        if (!r.ok) throw new Error(r.status);
+        return r.json();
+      })
+      .then(function (d) {
+        if (!d || !d.aberto) { encerrada(); return; }
+        roteiro = d;
+        if (d.subtitulo) document.getElementById('lede').textContent = d.subtitulo;
+        // sem storage (modo privado restrito) segue com uma sessão só desta aba
+        sessao = ls(chave('sessao')) || novoUuid();
+        ls(chave('sessao'), sessao);
+        if (ls(chave('enviado'))) { obrigado(); return; }
+        st.respostas = ls(chave('rascunho')) || {};
+        montar();
+      })
+      .catch(falhaCarga);
+  }
+  carregar();
+})();
+</script>
+</body>
+</html>

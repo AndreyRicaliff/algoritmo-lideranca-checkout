@@ -32,6 +32,10 @@ module.exports = async function handler(req, res) {
       produto: produto || PRODUTO_PADRAO,
       tagline: texto(rot.tagline) || (produto ? null : TAGLINE_PADRAO),
       subtitulo: rot.subtitulo || null,
+      // Pesquisa identificada (nome e empresa obrigatórios) e com endereço próprio: o wizard
+      // genérico e o cartaz do QR levam até a página dela em vez de abri-la como anônima.
+      identificada: rot.identificada === true,
+      pagina: typeof rot.pagina === 'string' && /^\/[a-z0-9-]{1,60}$/.test(rot.pagina) ? rot.pagina : null,
       escalaRotulos: rot.escalaRotulos || [],
       secoes: rot.secoes || [],
     });

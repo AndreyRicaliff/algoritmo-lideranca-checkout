@@ -22,6 +22,15 @@ function resumo(rows, roteiro) {
       (perguntas[r.pergunta_id] = { tipo: r.tipo, n: 0, soma: 0, dist: {} });
     const valor = Number(r.valor);
     const n = Number(r.n);
+    if (r.tipo === 'multipla') {
+      // a linha é uma COMBINAÇÃO marcada (máscara de bits): cada bit ligado conta um voto
+      // para aquela opção, e n conta quem respondeu — a soma das opções passa de 100%.
+      for (let i = 0; i < 15; i++) {
+        if (valor & (1 << i)) q.dist[i] = (q.dist[i] || 0) + n;
+      }
+      q.n += n;
+      continue;
+    }
     q.dist[valor] = (q.dist[valor] || 0) + n;
     q.n += n;
     q.soma += valor * n;
@@ -44,7 +53,8 @@ function resumo(rows, roteiro) {
     // Média só faz sentido onde o número tem ordem. Em 'opcao' o valor é o ÍNDICE do rótulo
     // escolhido: a média entre "cansado" e "exausto" não existe, e publicá-la convidaria a
     // ler como nota. Escolha única se lê por distribuição, nunca por média.
-    q.media = q.tipo !== 'opcao' && q.n ? Math.round((q.soma / q.n) * 100) / 100 : null;
+    q.media = q.tipo !== 'opcao' && q.tipo !== 'multipla' && q.n
+      ? Math.round((q.soma / q.n) * 100) / 100 : null;
     delete q.soma;
     if (opcoes[id]) q.opcoes = opcoes[id];
     if (q.tipo === 'nps') {
@@ -84,6 +94,27 @@ function resumo(rows, roteiro) {
   };
 }
 
+// Pesquisa identificada: uma ficha por sessão (quem respondeu + tudo que respondeu).
+// Só existe para roteiro com "identificada": true — a RPC recusa pesquisa anônima (NPS10),
+// então nenhum bug aqui consegue religar comentário de evento a uma pessoa.
+function respondentes(linhas) {
+  const porSessao = new Map();
+  for (const l of linhas || []) {
+    let p = porSessao.get(l.sessao);
+    if (!p) { p = { respostas: {}, criado: l.criado }; porSessao.set(l.sessao, p); }
+    p.respostas[l.pergunta_id] = l.tipo === 'texto' ? l.texto : Number(l.valor);
+    if (l.criado > p.criado) p.criado = l.criado;   // ISO: ordem de texto = ordem de tempo
+  }
+  return [...porSessao.values()]
+    .map((p) => ({
+      nome: p.respostas.ident_nome || null,
+      empresa: p.respostas.ident_empresa || null,
+      criado: p.criado,
+      respostas: p.respostas,
+    }))
+    .sort((a, b) => (a.criado < b.criado ? 1 : a.criado > b.criado ? -1 : 0));
+}
+
 module.exports = async function handler(req, res) {
   const token = nps.tokenDoCookie(req);
   res.setHeader('Cache-Control', 'no-store'); // painel autenticado: nada em cache compartilhado
@@ -93,18 +124,33 @@ module.exports = async function handler(req, res) {
   if (!evento) { res.status(400).json({ error: 'Pesquisa não informada.' }); return; }
 
   try {
-    const [rows, textos, cfg] = await Promise.all([
+    const [rows, cfg] = await Promise.all([
       nps.rpc('nps_stats', { p_evento: evento, p_token: token }),
-      nps.rpc('nps_textos', { p_evento: evento, p_token: token }),
       nps.rpc('nps_roteiro', { p_evento: evento }),
     ]);
     if (!cfg) { res.status(404).json({ error: 'Pesquisa não encontrada.' }); return; }
+    const identificada = !!(cfg.roteiro && cfg.roteiro.identificada === true);
     const corpo = resumo(rows, cfg.roteiro);
     corpo.evento = cfg.evento;
     corpo.titulo = cfg.titulo;
     corpo.periodo = cfg.periodo;
     corpo.aberto = cfg.aberto;
-    corpo.textos = textos;
+    corpo.identificada = identificada;
+    const pagina = (cfg.roteiro || {}).pagina;
+    corpo.pagina = typeof pagina === 'string' &&
+      /^\/[a-z0-9-]{1,60}$/.test(pagina) ? pagina : null;
+    if (identificada) {
+      corpo.respondentes = respondentes(
+        await nps.rpc('nps_respondentes', { p_evento: evento, p_token: token }));
+      corpo.textos = [];
+      // "comentários" aqui = quem escreveu em alguma pergunta aberta (não há 'comentario')
+      const abertas = Object.keys(corpo.rotulos).filter((id) => !/^ident_/.test(id) &&
+        corpo.perguntas[id] === undefined);
+      corpo.comentariosN = corpo.respondentes
+        .filter((p) => abertas.some((id) => typeof p.respostas[id] === 'string')).length;
+    } else {
+      corpo.textos = await nps.rpc('nps_textos', { p_evento: evento, p_token: token });
+    }
     res.status(200).json(corpo);
   } catch (err) {
     const msg = String(err && err.message);

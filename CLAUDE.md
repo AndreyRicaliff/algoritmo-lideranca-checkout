@@ -64,6 +64,9 @@ migration. Criar pesquisa nao exige deploy. Ver `roteiros/README.md`.
 - **Rascunho do wizard e prefixado pelo slug** (`nps:<evento>:respostas`). Sem isso o celular de
   quem respondeu ontem pula direto pro "Obrigado" e a coleta do dia some sem erro.
 - `/qr?e=<slug>` gera o cartaz na hora (vendor `assets/vendor/qrcode.js`, MIT).
+- **Pesquisa identificada** (10/12/2026, `/satisfacao-2026` da AG Consultoria): exceção declarada no
+  roteiro (`"identificada": true`), nunca regra. Só ela sai por `nps_respondentes` com nome ligado a
+  resposta; o banco recusa trocar o campo depois da primeira resposta. Ver ADR de 10/12.
 
 ## Onde as coisas ficam
 

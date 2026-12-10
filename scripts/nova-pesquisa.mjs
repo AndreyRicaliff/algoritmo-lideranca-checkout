@@ -36,6 +36,16 @@ for (const [campo, max] of [['produto', 60], ['tagline', 80]]) {
 }
 if (r.tagline && !r.produto) erros.push('tagline: só junto com produto');
 if (r.dia && !/^\d{4}-\d{2}-\d{2}$/.test(r.dia)) erros.push('dia: use AAAA-MM-DD');
+// identificada: o painel mostra cada respondente com nome e respostas, e o banco exige as
+// perguntas ident_ antes de aceitar o resto. Só vale ligar em pesquisa NOVA: o banco recusa
+// mudar isso depois da primeira resposta (migration 20261210b).
+if (r.identificada !== undefined && typeof r.identificada !== 'boolean') {
+  erros.push('identificada: true ou false');
+}
+// pagina: endereço próprio da pesquisa (ex.: /satisfacao-2026); /pesquisa e o cartaz levam até ela.
+if (r.pagina !== undefined && !/^\/[a-z0-9-]{1,60}$/.test(r.pagina || '')) {
+  erros.push('pagina: caminho como /minha-pesquisa (minúsculas, números e hífen)');
+}
 if (!Array.isArray(r.escalaRotulos) || r.escalaRotulos.length !== 5) {
   erros.push('escalaRotulos: precisa de exatamente 5 rótulos');
 }
@@ -45,6 +55,7 @@ const ids = new Map();
 let nNps = 0;
 let nPrincipal = 0;
 let nPerguntas = 0;
+let nIdent = 0;
 for (const s of r.secoes || []) {
   if (!s.id || !s.titulo) erros.push(`seção "${s.id || '?'}": precisa de id e titulo`);
   if (!Array.isArray(s.perguntas) || !s.perguntas.length) {
@@ -60,10 +71,23 @@ for (const s of r.secoes || []) {
     } else {
       ids.set(q.id, s.id);
     }
-    if (!['escala', 'nps', 'texto', 'opcao'].includes(q.tipo)) {
-      erros.push(`pergunta "${q.id}": tipo deve ser escala, nps, texto ou opcao`);
+    if (!['escala', 'nps', 'texto', 'opcao', 'multipla'].includes(q.tipo)) {
+      erros.push(`pergunta "${q.id}": tipo deve ser escala, nps, texto, opcao ou multipla`);
     }
-    if (q.tipo === 'opcao') {
+    if (/^ident_/.test(q.id || '')) {
+      nIdent++;
+      if (q.tipo !== 'texto') erros.push(`pergunta "${q.id}": identificação (ident_) é sempre texto`);
+    }
+    if (q.tipo === 'multipla') {
+      // Várias marcadas viajam como máscara de bits num smallint: 15 opções no máximo.
+      if (!Array.isArray(q.opcoes) || q.opcoes.length < 2) {
+        erros.push(`pergunta "${q.id}": multipla precisa de pelo menos 2 opcoes`);
+      } else if (q.opcoes.length > 15) {
+        erros.push(`pergunta "${q.id}": multipla aceita no máximo 15 opções`);
+      } else if (new Set(q.opcoes).size !== q.opcoes.length) {
+        erros.push(`pergunta "${q.id}": opções repetidas`);
+      }
+    } else if (q.tipo === 'opcao') {
       // O valor gravado é o ÍNDICE da opção. Duas opções iguais viram duas barras
       // indistinguíveis no painel, e uma lista curta demais não é escolha.
       if (!Array.isArray(q.opcoes) || q.opcoes.length < 2) {
@@ -74,7 +98,7 @@ for (const s of r.secoes || []) {
         erros.push(`pergunta "${q.id}": opções repetidas`);
       }
     } else if (q.opcoes) {
-      erros.push(`pergunta "${q.id}": só pergunta do tipo opcao pode ter "opcoes"`);
+      erros.push(`pergunta "${q.id}": só pergunta opcao ou multipla pode ter "opcoes"`);
     }
     if (q.tipo === 'nps') nNps++;
     if (q.principal === true) {
@@ -91,6 +115,10 @@ if (nNps === 0) erros.push('nenhuma pergunta tipo "nps" — a pesquisa não teri
 if (nNps > 1 && nPrincipal !== 1) {
   erros.push(`${nNps} perguntas tipo "nps": marque exatamente uma com "principal": true ` +
     '(é ela que vira o eNPS; hoje ' + nPrincipal + ' marcada(s))');
+}
+
+if (r.identificada === true && nIdent === 0) {
+  erros.push('identificada: o roteiro precisa de ao menos uma pergunta ident_ (nome, empresa)');
 }
 
 if (erros.length) {
@@ -123,6 +151,8 @@ const roteiro = {
   produto: r.produto ? r.produto.trim() : null,
   tagline: r.tagline ? r.tagline.trim() : null,
   subtitulo: r.subtitulo || null,
+  ...(r.identificada === true ? { identificada: true } : {}),
+  ...(r.pagina ? { pagina: r.pagina } : {}),
   escalaRotulos: r.escalaRotulos,
   secoes: r.secoes,
 };
@@ -137,7 +167,9 @@ const txtAscii = (v) => {
 };
 
 const hoje = new Date().toISOString().slice(0, 10).replace(/-/g, '');
-const nome = `${hoje}_pesquisa_${r.evento.replace(/-/g, '_')}.sql`;
+// sufixo opcional (b, c...) para ordenar depois de uma migration de schema do mesmo dia
+const sufixo = /^[a-z]$/.test(process.argv[3] || '') ? process.argv[3] : '';
+const nome = `${hoje}${sufixo}_pesquisa_${r.evento.replace(/-/g, '_')}.sql`;
 const destino = join('supabase', 'migrations', nome);
 
 const sql = `-- Pesquisa: ${r.evento}

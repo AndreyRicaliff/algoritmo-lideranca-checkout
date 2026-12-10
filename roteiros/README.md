@@ -37,6 +37,21 @@ Depois, o cartaz sai pronto em `/qr?e=<slug>` e o painel lista a pesquisa em `/r
 - **`escala`** — 1 a 5, entra nas médias e no gráfico de distribuição.
 - **`nps`** — 0 a 10, é a que vira o eNPS. Use **uma por pesquisa**; o painel pega a primeira.
 - **`texto`** — campo aberto. `max` limita os caracteres.
+- **`opcao`** — escolha única entre `opcoes` (guarda o índice).
+- **`multipla`** — "marque todos que se aplicam": `opcoes` de 2 a 15, guardadas como máscara de bits
+  (opção *i* marcada = bit *i*). O painel mostra quantos marcaram cada opção. Como em `opcao`,
+  **não reordene nem remova opções** de uma pergunta que já coletou resposta; acrescentar no fim é seguro.
+
+### Pesquisa identificada (desde 10/12/2026)
+
+`"identificada": true` faz da pesquisa uma pesquisa **com nome**: o banco só aceita as demais
+respostas depois de todas as perguntas `ident_` da sessão, e o painel mostra uma ficha por
+respondente (nome, empresa e tudo que ele respondeu). Pesquisas sem o campo continuam anônimas.
+
+- Só em pesquisa nova: o banco recusa ligar ou desligar o campo depois da primeira resposta.
+- `/pesquisa` sem `?e=` nunca abre uma pesquisa identificada.
+- `"pagina": "/minha-rota"` dá endereço próprio à pesquisa (página feita para ela, como
+  `/satisfacao-2026`). `/pesquisa?e=<slug>` e o cartaz do `/qr` passam a levar para lá.
 
 O `id` de cada pergunta é `[a-z0-9_]`, até 40 caracteres, **único dentro da pesquisa**. Ele é a
 chave no banco: manter o mesmo `id` entre dias diferentes é o que permite comparar a mesma pauta

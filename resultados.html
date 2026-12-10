@@ -108,6 +108,23 @@
   .tag.fechada { background:var(--soft); color:var(--muted); border:1px solid var(--border); }
   .tag.rascunho { background:#fdf7e8; color:#7a5b00; }
   @media (prefers-reduced-motion: reduce){ .skeleton { animation:none; } }
+  /* pesquisa identificada: uma ficha por respondente */
+  .busca { width:100%; font:inherit; font-size:14px; padding:10px 12px; margin:4px 0 12px;
+    border:1px solid var(--border); border-radius:8px; }
+  .busca:focus { outline:none; border-color:var(--accent); box-shadow:0 0 0 3px var(--ring); }
+  .ficha { border-top:1px solid var(--border); padding:14px 2px; min-width:0; }
+  .ficha-topo { display:flex; justify-content:space-between; gap:12px; align-items:flex-start; flex-wrap:wrap; }
+  .ficha-nome { font-size:15px; font-weight:800; }
+  .ficha-emp { color:var(--muted); font-size:13px; }
+  .ficha-quando { color:var(--muted); font-size:12px; }
+  .ficha-nps { font-size:12px; font-weight:800; padding:3px 10px; border-radius:999px; color:#fff; white-space:nowrap; }
+  .ficha-serv { font-size:13px; color:var(--muted); margin:6px 0 0; }
+  .ficha-notas { display:grid; grid-template-columns:repeat(auto-fill,minmax(210px,1fr)); gap:2px 16px;
+    margin:10px 0 0; font-size:13px; }
+  .ficha-notas span { display:flex; justify-content:space-between; gap:8px; min-width:0; }
+  .ficha-notas b { font-variant-numeric:tabular-nums; }
+  .ficha-txt { font-size:14px; line-height:1.5; margin:10px 0 0; white-space:pre-wrap; overflow-wrap:anywhere; }
+  .ficha-txt small { display:block; color:var(--muted); font-size:11px; text-transform:uppercase; letter-spacing:.06em; }
 </style>
 </head>
 <body>
@@ -142,7 +159,12 @@
   var voltar = document.getElementById('voltar');
   var eventoAtual = null;   // null = catálogo; slug = resultados daquela pesquisa
 
-  var esc = function (s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;'); };
+  // Escapa também aspas e >: a pesquisa identificada traz nome, empresa e texto livre de
+  // cliente para dentro do painel, e um valor vindo do banco nunca vira marcação.
+  var esc = function (s) {
+    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  };
   var brNum = function (v) { return (v === null || v === undefined) ? '—' : v.toLocaleString('pt-BR'); };
 
   function zona(enps) {
@@ -202,7 +224,8 @@
 
     var h = '<div class="escolha">' +
       '<div class="titulo">' + esc(q.texto) +
-        '<span class="n num">' + total + ' resposta' + (total === 1 ? '' : 's') + '</span></div>';
+        '<span class="n num">' + total + ' resposta' + (total === 1 ? '' : 's') +
+        (q.tipo === 'multipla' ? ' · várias por pessoa: % sobre quem respondeu' : '') + '</span></div>';
     opcoes.forEach(function (rotulo, i) {
       var n = q.dist[i] || 0;
       var pct = total ? Math.round((n / total) * 100) : 0;
@@ -221,7 +244,8 @@
     if (!d.sessoes) {
       raiz.innerHTML = '<div class="aviso">Nenhuma resposta ainda.<br>' +
         'Projete o QR (<b>/qr?e=' + esc(d.evento) + '</b>) ou compartilhe ' +
-        '<b>/pesquisa?e=' + esc(d.evento) + '</b> com a turma.</div>';
+        '<b>' + esc(d.pagina || '/pesquisa?e=' + d.evento) + '</b>' +
+        (d.identificada ? ' com os clientes.' : ' com a turma.') + '</div>';
       conteudo.replaceChildren(raiz);
       return;
     }
@@ -279,7 +303,9 @@
     d.secoes.forEach(function (s) {
       var daSecao = s.perguntas.map(function (id) { return { id: id, q: d.perguntas[id] }; });
       var itens = daSecao.filter(function (x) { return x.q && x.q.tipo === 'escala'; });
-      var escolhas = daSecao.filter(function (x) { return x.q && x.q.tipo === 'opcao'; });
+      var escolhas = daSecao.filter(function (x) {
+        return x.q && (x.q.tipo === 'opcao' || x.q.tipo === 'multipla');
+      });
       var ehNps = !!d.idNps && s.perguntas.indexOf(d.idNps) >= 0;
       if (!itens.length && !escolhas.length && !ehNps) return;
       var partes = s.titulo.split(' · ');
@@ -305,6 +331,13 @@
       }
       html += '</div></div>';
     });
+
+    if (d.identificada) {
+      raiz.innerHTML = html + blocoRespondentes(d);
+      ligarBusca(raiz);
+      conteudo.replaceChildren(raiz);
+      return;
+    }
 
     // comentários anônimos + lista de quem se identificou, sem ponte entre os dois: o banco
     // não devolve a sessão do comentário nem o horário da identificação (migration 20260817).
@@ -355,6 +388,73 @@
 
     raiz.innerHTML = html;
     conteudo.replaceChildren(raiz);
+  }
+
+  // ---- Pesquisa identificada: uma ficha por respondente ----
+  // Só aparece quando o roteiro declara identificada (o banco recusa as demais), então as
+  // pesquisas anônimas seguem pelo bloco de "Respostas abertas", sem vínculo.
+  function corNps(v) { return v <= 6 ? 'var(--det)' : v <= 8 ? 'var(--neu)' : 'var(--pro)'; }
+
+  function blocoRespondentes(d) {
+    var lista = d.respondentes || [];
+    var rot = d.rotulos || {};
+    var ordem = [];
+    d.secoes.forEach(function (s) { ordem = ordem.concat(s.perguntas); });
+    var tipoDe = {};
+    Object.keys(d.perguntas).forEach(function (id) { tipoDe[id] = d.perguntas[id].tipo; });
+
+    var h = '<div class="secao card"><h2 style="font-size:16px;margin:0 0 2px">Respondentes (' +
+      lista.length + ')</h2>' +
+      '<p class="metodo" style="margin:0 0 6px">Pesquisa identificada: cada cliente com nome, empresa e as próprias respostas. Mais recentes primeiro.</p>';
+    if (!lista.length) return h + '<p class="metodo">Nenhuma resposta ainda.</p></div>';
+    h += '<input type="search" class="busca" placeholder="Buscar por nome ou empresa" aria-label="Buscar respondente por nome ou empresa">';
+
+    lista.forEach(function (p) {
+      var r = p.respostas || {};
+      var nps = typeof r[d.idNps] === 'number' ? r[d.idNps] : null;
+      var quando = p.criado ? new Date(p.criado).toLocaleString('pt-BR',
+        { dateStyle: 'short', timeStyle: 'short' }) : '';
+      var chave = ((p.nome || '') + ' ' + (p.empresa || '')).toLowerCase();
+      var notas = '', servicos = '', textos = '';
+      ordem.forEach(function (id) {
+        var v = r[id];
+        if (v === undefined || id === d.idNps || id.indexOf('ident_') === 0) return;
+        var t = tipoDe[id];
+        if (t === 'multipla') {
+          var marcadas = (d.opcoes[id] || []).filter(function (_, i) { return v & (1 << i); });
+          servicos += '<p class="ficha-serv"><b>' + esc(rot[id] || id) + '</b> ' + esc(marcadas.join(', ')) + '</p>';
+        } else if (t === 'opcao') {
+          servicos += '<p class="ficha-serv"><b>' + esc(rot[id] || id) + '</b> ' + esc((d.opcoes[id] || [])[v] || '?') + '</p>';
+        } else if (t === 'escala' || t === 'nps') {
+          notas += '<span><span>' + esc(rot[id] || id) + '</span><b style="color:' + corMedia(v) + '">' + esc(v) + '</b></span>';
+        } else if (typeof v === 'string') {
+          textos += '<p class="ficha-txt"><small>' + esc(rot[id] || id) + '</small>' + esc(v) + '</p>';
+        }
+      });
+      h += '<div class="ficha" data-busca="' + esc(chave) + '">' +
+        '<div class="ficha-topo"><div>' +
+          '<div class="ficha-nome">' + esc(p.nome || 'Sem nome') + '</div>' +
+          '<div class="ficha-emp">' + esc(p.empresa || 'Empresa não informada') + '</div>' +
+          '<div class="ficha-quando num">' + esc(quando) + '</div></div>' +
+          (nps === null ? '<span class="ficha-nps" style="background:var(--muted)">sem recomendação</span>'
+            : '<span class="ficha-nps num" style="background:' + corNps(nps) + '">recomendação ' + nps + '</span>') +
+        '</div>' + servicos +
+        (notas ? '<div class="ficha-notas">' + notas + '</div>' : '') + textos +
+      '</div>';
+    });
+    return h + '</div>';
+  }
+
+  // Filtro de DOM, não re-render: o campo não perde o foco nem o texto digitado.
+  function ligarBusca(raiz) {
+    var campo = raiz.querySelector('.busca');
+    if (!campo) return;
+    campo.addEventListener('input', function () {
+      var q = campo.value.trim().toLowerCase();
+      raiz.querySelectorAll('.ficha').forEach(function (f) {
+        f.hidden = !!q && f.dataset.busca.indexOf(q) < 0;
+      });
+    });
   }
 
   function renderLogin(msg) {
@@ -473,7 +573,10 @@
   });
   document.getElementById('atualizar').addEventListener('click', carregar);
   setInterval(function () {
-    // não recarrega em cima do form de login — apagaria o que está sendo digitado
+    // não recarrega em cima do form de login — apagaria o que está sendo digitado —
+    // nem com uma busca de respondente em uso (o re-render limparia o filtro)
+    var busca = document.querySelector('.busca');
+    if (busca && busca.value) return;
     if (!document.getElementById('form-login')) carregar();
   }, 30000);
 
