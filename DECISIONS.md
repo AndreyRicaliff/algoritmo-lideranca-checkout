@@ -246,3 +246,23 @@ recomendação da OWASP é não mandar. Histórico do Git não reescrito: a muda
 respondia, vi 18 arquivos internos servidos e fechei com uma lista de exclusão. Antes de excluir a pasta
 do Apps Script, li o que o HTML referenciava: ela tinha a política de privacidade do formulário, e
 excluir por nome de pasta teria tirado do ar um requisito da LGPD."
+
+## 2026-12-10 — [pesquisa] O nome do produto vem do roteiro, com o Algoritmo como padrão
+**Problema:** o hub `educacao.agconsultorialtda.com` coleta pesquisas de mais de um produto da AG
+Educação, mas `/pesquisa`, `/qr` e `/resultados` tinham "O Algoritmo da Liderança" fixo no título,
+no cabeçalho e na tela final. Quem avaliasse a imersão Arquitetura de Vendas (25/11/2026) veria a
+marca do outro evento; era o bloqueio anotado no PENDENCIAS do `arquitetura-vendas-checkout`.
+**Opções:** A) aceitar o rótulo errado · B) cópia das três páginas por produto · C) campos
+opcionais `produto` e `tagline` no roteiro (`nps_config.roteiro`, jsonb), lidos pela
+`/api/nps-perguntas`, com o Algoritmo como padrão quando faltam.
+**Decisão:** C. A API devolve `produto` (padrão `O Algoritmo da Liderança`) e `tagline` (a do
+Algoritmo só quando o roteiro não diz produto). As páginas nascem com "AG Educação" e trocam para
+o produto quando o roteiro chega; o painel, que lista todas as pesquisas, passa a dizer "AG Educação".
+**Por quê:** criar pesquisa continua sem deploy (é o desenho de 18/09); nenhuma migration de schema,
+porque o roteiro já é jsonb; as cinco pesquisas do Algoritmo no banco não mudam de aparência.
+**Consequências:** a validação de tamanho mora no `scripts/nova-pesquisa.mjs`; quem gravar roteiro
+direto no banco sem o script não passa por ela (o texto sai sempre escapado nas páginas). A página
+abre por um instante com "AG Educação" antes do nome do produto.
+**Em entrevista (30s):** "Um sistema de pesquisa feito para um produto passou a atender dois. Em vez
+de duplicar páginas, pus o nome do produto no roteiro que já vinha do banco, com padrão igual ao
+comportamento antigo. As pesquisas antigas não mudaram e a nova não precisou de deploy próprio."

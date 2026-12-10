@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>QR — Avaliação | O Algoritmo da Liderança</title>
+<title>QR — Avaliação | AG Educação</title>
 <style>
   :root { --ouro:#E8B23A; --ouro-forte:#f2c95c; --ouro-fosco:#a98632; --papel:#0b0906; }
   * { box-sizing:border-box; }
@@ -38,7 +38,7 @@
 </head>
 <body>
 <div class="cartaz">
-  <span class="eyebrow">AG Educação · O Algoritmo da Liderança</span>
+  <span class="eyebrow" id="marca">AG Educação</span>
   <h1>Avalie o treinamento</h1>
   <p class="sub" id="sub">Carregando…</p>
   <div id="palco"></div>
@@ -67,6 +67,14 @@
 
   function esc(s) {
     return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+  }
+
+  // A frase de efeito vem do roteiro como texto puro; a última frase sai em negrito, que é o
+  // desenho do cartaz ("Liderança não é dom. <b>É algoritmo.</b>").
+  function taglineHtml(t) {
+    var corte = t.lastIndexOf('. ', t.length - 2);
+    if (corte < 0) return esc(t);
+    return esc(t.slice(0, corte + 1)) + ' <b>' + esc(t.slice(corte + 2)) + '</b>';
   }
 
   // Correção 'H' (~30%) porque o emblema tapa o miolo: com correção menor o logo derruba a
@@ -130,7 +138,13 @@
       '<span class="moldura">' + svgDoQr(destino) + '</span>' +
       '<p class="url">ou acesse: <b>' + esc(legivel) + '</b></p>' +
       '<p class="slug">' + esc(d.evento) + (d.periodo ? ' · ' + esc(d.periodo) : '') + '</p>' +
-      '<p class="tagline">Liderança não é dom. <b>É algoritmo.</b></p>';
+      (d.tagline ? '<p class="tagline">' + taglineHtml(d.tagline) + '</p>' : '');
+  }
+
+  function marcar(d) {
+    if (!d.produto) return;
+    document.getElementById('marca').textContent = 'AG Educação · ' + d.produto;
+    document.title = 'QR — Avaliação | ' + d.produto;
   }
 
   var m = /[?&]e=([a-z0-9-]{1,60})(?:&|$)/i.exec(location.search);
@@ -148,6 +162,7 @@
           'Publique a pesquisa do dia e recarregue esta página.');
         return;
       }
+      marcar(d);
       if (!d.aberto) {
         aviso('A pesquisa <b>' + esc(d.titulo || d.evento) + '</b> está encerrada.<br>' +
           'Abra a pesquisa do dia antes de projetar o cartaz.');

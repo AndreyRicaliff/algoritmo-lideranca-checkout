@@ -26,6 +26,15 @@ if (!/^[a-z0-9][a-z0-9-]{1,59}$/.test(r.evento || '')) {
   erros.push('evento: slug inválido (minúsculas, números e hífen, 2-60 chars)');
 }
 if (!r.titulo) erros.push('titulo: obrigatório');
+// produto e tagline aparecem no cabeçalho da pesquisa e no cartaz; ausentes, as telas
+// assumem O Algoritmo da Liderança (o padrão das pesquisas anteriores a 12/2026).
+for (const [campo, max] of [['produto', 60], ['tagline', 80]]) {
+  if (r[campo] === undefined || r[campo] === null) continue;
+  if (typeof r[campo] !== 'string' || !r[campo].trim() || r[campo].length > max) {
+    erros.push(`${campo}: texto de 1 a ${max} caracteres`);
+  }
+}
+if (r.tagline && !r.produto) erros.push('tagline: só junto com produto');
 if (r.dia && !/^\d{4}-\d{2}-\d{2}$/.test(r.dia)) erros.push('dia: use AAAA-MM-DD');
 if (!Array.isArray(r.escalaRotulos) || r.escalaRotulos.length !== 5) {
   erros.push('escalaRotulos: precisa de exatamente 5 rótulos');
@@ -110,7 +119,13 @@ const temNaoAscii = (str) => {
 };
 
 
-const roteiro = { subtitulo: r.subtitulo || null, escalaRotulos: r.escalaRotulos, secoes: r.secoes };
+const roteiro = {
+  produto: r.produto ? r.produto.trim() : null,
+  tagline: r.tagline ? r.tagline.trim() : null,
+  subtitulo: r.subtitulo || null,
+  escalaRotulos: r.escalaRotulos,
+  secoes: r.secoes,
+};
 const ascii = paraAscii(JSON.stringify(roteiro));
 const txt = (v) => (v === null || v === undefined ? 'null' : "'" + String(v).replace(/'/g, "''") + "'");
 const txtAscii = (v) => {
