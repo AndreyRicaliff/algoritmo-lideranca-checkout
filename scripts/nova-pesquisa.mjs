@@ -35,7 +35,7 @@ for (const [campo, max] of [['produto', 60], ['tagline', 80]]) {
   }
 }
 if (r.tagline && !r.produto) erros.push('tagline: só junto com produto');
-if (r.dia &&!/^\d{4}-\d{2}-\d{2}$/.test(r.dia)) erros.push('dia: use AAAA-MM-DD');
+if (r.dia && !/^\d{4}-\d{2}-\d{2}$/.test(r.dia)) erros.push('dia: use AAAA-MM-DD');
 if (!Array.isArray(r.escalaRotulos) || r.escalaRotulos.length !== 5) {
   erros.push('escalaRotulos: precisa de exatamente 5 rótulos');
 }

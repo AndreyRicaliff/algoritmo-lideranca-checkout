@@ -21,13 +21,16 @@ module.exports = async function handler(req, res) {
     // 60s de atraso é aceitável; o Vary garante que ?e= diferente não reusa a mesma cópia.
     res.setHeader('Cache-Control', 's-maxage=60, stale-while-revalidate=300');
     const rot = d.roteiro || {};
+    // O banco aceita qualquer jsonb: quem gravar sem o nova-pesquisa.mjs pode mandar outro tipo.
+    const texto = (v) => (typeof v === 'string' && v.trim() ? v : null);
+    const produto = texto(rot.produto);
     res.status(200).json({
       evento: d.evento,
       titulo: d.titulo,
       periodo: d.periodo,
       aberto: d.aberto,
-      produto: rot.produto || PRODUTO_PADRAO,
-      tagline: rot.tagline || (rot.produto ? null : TAGLINE_PADRAO),
+      produto: produto || PRODUTO_PADRAO,
+      tagline: texto(rot.tagline) || (produto ? null : TAGLINE_PADRAO),
       subtitulo: rot.subtitulo || null,
       escalaRotulos: rot.escalaRotulos || [],
       secoes: rot.secoes || [],
