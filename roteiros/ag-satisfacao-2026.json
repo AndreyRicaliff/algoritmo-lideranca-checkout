@@ -1,0 +1,79 @@
+{
+  "evento": "ag-satisfacao-2026",
+  "produto": "AG Consultoria",
+  "titulo": "Pesquisa de Satisfação 2026 · AG Consultoria",
+  "subtitulo": "Para fechar 2026, queremos ouvir quem mais importa: você. São cerca de 3 minutos e cada resposta nos ajuda a melhorar.",
+  "periodo": "Dezembro/2026",
+  "dia": "2026-12-10",
+  "aberto": true,
+  "identificada": true,
+  "pagina": "/satisfacao-2026",
+
+  "escalaRotulos": ["Muito insatisfeito", "Insatisfeito", "Neutro", "Satisfeito", "Muito satisfeito"],
+
+  "secoes": [
+    {
+      "id": "servicos",
+      "titulo": "Quais serviços você utiliza?",
+      "sub": "Marque todos que se aplicam.",
+      "perguntas": [
+        {
+          "id": "servicos",
+          "tipo": "multipla",
+          "texto": "Quais serviços você utiliza?",
+          "opcoes": ["Contabilidade", "BPO financeiro", "RH e departamento pessoal", "Consultoria", "Treinamentos"]
+        }
+      ]
+    },
+    {
+      "id": "avaliacao",
+      "titulo": "Como você avalia a AG?",
+      "sub": "De 1 a 5, sendo 1 muito insatisfeito e 5 muito satisfeito.",
+      "perguntas": [
+        { "id": "c_satisfacao_geral", "tipo": "escala", "texto": "Satisfação geral com a AG" },
+        { "id": "c_atendimento", "tipo": "escala", "texto": "Atendimento e cordialidade" },
+        { "id": "c_agilidade", "tipo": "escala", "texto": "Agilidade nas respostas e retornos" },
+        { "id": "c_qualidade", "tipo": "escala", "texto": "Qualidade técnica dos serviços" },
+        { "id": "c_clareza", "tipo": "escala", "texto": "Clareza nas orientações e explicações" },
+        { "id": "c_prazos", "tipo": "escala", "texto": "Cumprimento dos prazos combinados" },
+        { "id": "c_acompanhamento", "tipo": "escala", "texto": "Acompanhamento e retorno das demandas" },
+        { "id": "c_proximidade", "tipo": "escala", "texto": "Proximidade e relacionamento com a equipe" },
+        { "id": "c_custo_beneficio", "tipo": "escala", "texto": "Custo-benefício" }
+      ]
+    },
+    {
+      "id": "recomendacao",
+      "titulo": "Você recomendaria a AG?",
+      "sub": "De 0 a 10, qual a chance de indicar a AG a um amigo ou colega empresário?",
+      "perguntas": [
+        {
+          "id": "nps_geral",
+          "tipo": "nps",
+          "principal": true,
+          "texto": "De 0 a 10, qual a chance de indicar a AG a um amigo ou colega empresário?",
+          "min": "Nenhuma",
+          "max": "Certamente"
+        }
+      ]
+    },
+    {
+      "id": "fale",
+      "titulo": "Fale com a gente",
+      "sub": "Aqui você pode escrever do seu jeito. Todos os campos abaixo são opcionais.",
+      "perguntas": [
+        { "id": "a_melhor", "tipo": "texto", "max": 1000, "texto": "O que a AG faz de melhor?" },
+        { "id": "a_melhorar", "tipo": "texto", "max": 1000, "texto": "O que poderíamos melhorar?" },
+        { "id": "a_2027", "tipo": "texto", "max": 1000, "texto": "O que você gostaria de ver da AG em 2027?" }
+      ]
+    },
+    {
+      "id": "identificacao",
+      "titulo": "Quem está respondendo?",
+      "sub": "Obrigatório.",
+      "perguntas": [
+        { "id": "ident_nome", "tipo": "texto", "max": 120, "texto": "Seu nome" },
+        { "id": "ident_empresa", "tipo": "texto", "max": 120, "texto": "Sua empresa" }
+      ]
+    }
+  ]
+}
