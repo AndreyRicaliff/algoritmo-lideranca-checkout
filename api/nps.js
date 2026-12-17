@@ -65,6 +65,11 @@ module.exports = async function handler(req, res) {
       res.status(400).json({ error: 'Informe seu nome e sua empresa antes de enviar.' });
       return;
     }
+    if (err.code === 'NPS12' || /data invalida/.test(msg)) {
+      // pergunta com "formato": "data" (nascimento): AAAA-MM-DD de 1900 até hoje
+      res.status(400).json({ error: 'Data de nascimento inválida.' });
+      return;
+    }
     if (err.code === 'NPS08' || /opcao inexistente/.test(msg)) {
       res.status(400).json({ error: 'Opção não faz parte desta pergunta.' });
       return;

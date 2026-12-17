@@ -295,3 +295,28 @@ nem prazo de retenção (PENDENCIAS). Reordenar opções de `multipla` corrompe 
 Em vez de desligar o anonimato, fiz da identificação um atributo da pesquisa que o banco protege:
 a leitura por pessoa só existe onde a pesquisa nasceu identificada, e um trigger impede virar a
 chave depois que alguém respondeu sob outra promessa."
+
+## 2026-12-17 — [pesquisa] Sócios opcionais com data de nascimento, como seção "adicionável"
+**Problema:** a Pesquisa de Satisfação 2026 precisa colher, quando existir, cada sócio da empresa
+cliente com a data de nascimento. É opcional (nem toda empresa tem sócio) e o número varia.
+**Opções:** (A) tabela nova de sócios; (B) tipo de pergunta novo `data` no banco (constraint,
+`nps_gravar`, painel); (C) perguntas de texto comuns em blocos numerados (`socio1_*`…`socio4_*`),
+com `"grupo"` por bloco, `"adicionavel"` na seção e `"formato": "data"` na pergunta de nascimento.
+**Decisão:** (C), com a data validada no banco (`nps_gravar`, erro NPS12).
+**Por quê:** (A) e (B) mexem em tabela e constraint de um esquema que serve todas as pesquisas de
+evento, para um campo de uma pesquisa só. (C) reaproveita a linha por (pesquisa, sessão, pergunta)
+e a allowlist do roteiro: o banco continua recusando pergunta que não existe, e a regra da data
+(AAAA-MM-DD que existe, de 1900 até hoje) mora nele, porque a página é contornável com a anon key.
+Os blocos nunca usam `ident_`: esse prefixo é obrigatório no banco e travaria quem não tem sócio.
+**Consequências:** teto de 4 sócios (o roteiro define; aumentar = acrescentar `socio5_*`). Remover
+um bloco do meio puxa os de baixo, e o envio renumera só os blocos preenchidos, então os grupos
+gravados são sempre 1, 2, 3 sem buraco. A gravação é upsert e não apaga: um sócio removido depois de
+um envio que falhou no meio pode ficar no banco (raro, aceito). O painel passou a cortar por 1000
+sessões, não por 5000 linhas, para uma ficha de 24 linhas nunca sair partida. O
+gerador recusa seção adicionável em pesquisa anônima: lá todo texto vai para o mural de comentários
+sem dono, e nome com data de nascimento de terceiro não pode cair nele. O painel mostra os sócios
+na ficha do cliente e não os conta como comentário.
+**Em entrevista (30s):** "Tinha a opção de criar um tipo novo de pergunta no banco. Preferi
+compor com o que existia: texto com um formato declarado no roteiro, validado pela mesma função
+que já recusa pergunta fora do roteiro. Mudança pequena no esquema compartilhado e a regra de
+negócio continua no único lugar que um cliente malicioso não contorna."

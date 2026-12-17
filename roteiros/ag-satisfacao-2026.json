@@ -74,6 +74,22 @@
         { "id": "ident_nome", "tipo": "texto", "max": 120, "texto": "Seu nome" },
         { "id": "ident_empresa", "tipo": "texto", "max": 120, "texto": "Sua empresa" }
       ]
+    },
+    {
+      "id": "socios",
+      "titulo": "Sócios da empresa",
+      "sub": "Opcional. Se a empresa tiver sócios, adicione o nome e a data de nascimento de cada um.",
+      "adicionavel": { "item": "Sócio", "botao": "Adicionar sócio" },
+      "perguntas": [
+        { "id": "socio1_nome", "tipo": "texto", "max": 120, "grupo": 1, "texto": "Nome do sócio" },
+        { "id": "socio1_nascimento", "tipo": "texto", "formato": "data", "max": 10, "grupo": 1, "texto": "Data de nascimento" },
+        { "id": "socio2_nome", "tipo": "texto", "max": 120, "grupo": 2, "texto": "Nome do sócio" },
+        { "id": "socio2_nascimento", "tipo": "texto", "formato": "data", "max": 10, "grupo": 2, "texto": "Data de nascimento" },
+        { "id": "socio3_nome", "tipo": "texto", "max": 120, "grupo": 3, "texto": "Nome do sócio" },
+        { "id": "socio3_nascimento", "tipo": "texto", "formato": "data", "max": 10, "grupo": 3, "texto": "Data de nascimento" },
+        { "id": "socio4_nome", "tipo": "texto", "max": 120, "grupo": 4, "texto": "Nome do sócio" },
+        { "id": "socio4_nascimento", "tipo": "texto", "formato": "data", "max": 10, "grupo": 4, "texto": "Data de nascimento" }
+      ]
     }
   ]
 }

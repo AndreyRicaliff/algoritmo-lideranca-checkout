@@ -26,6 +26,12 @@
   política em `apps-script/politica-de-privacidade.html` é a da inscrição do Algoritmo e não serve.
   Falta decidir o prazo de retenção das respostas identificadas e publicar uma política para clientes
   da AG Consultoria. (Decisão do Ricaliff/jurídico.)
+- **2026-12-17 — Sócios e data de nascimento na Pesquisa de Satisfação 2026: finalidade e retenção.**
+  A seção opcional "Sócios da empresa" coleta nome e nascimento de TERCEIROS (o sócio não é quem
+  responde). A página diz que ficam só com a equipe da AG, para o relacionamento (aniversários), e
+  pede que o cliente informe com o conhecimento do sócio. Suposição minha: essa é a finalidade. Falta
+  confirmar a finalidade, decidir a retenção e incluir na política de clientes do item acima.
+  (Decisão do Ricaliff/jurídico.)
 - **2026-12-10 — Roteiro `arquitetura-vendas-2026-11` não está no banco.** A migration
   `20261210_pesquisa_arquitetura_vendas_2026_11.sql` (PR #6) existe no repositório, mas a consulta a
   `nps_config` em 10/12 não listou a pesquisa: `/pesquisa?e=arquitetura-vendas-2026-11` responde
