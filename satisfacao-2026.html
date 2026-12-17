@@ -444,10 +444,17 @@
       c.id = 'campo-' + q.id;
       c.type = data ? 'date' : 'text';
       c.autocomplete = 'off';
-      if (data) { c.min = '1900-01-01'; c.max = hojeIso(); } else { c.maxLength = q.max || 120; }
+      if (data) {
+        c.min = '1900-01-01'; c.max = hojeIso();
+        // navegador sem seletor de data cai em campo de texto: aí a pessoa digita dd/mm/aaaa
+        c.placeholder = 'dd/mm/aaaa';
+      } else { c.maxLength = q.max || 120; }
       if (typeof st.respostas[q.id] === 'string') c.value = st.respostas[q.id];
       c.addEventListener('input', function () {
-        if (c.value.trim()) st.respostas[q.id] = c.value; else delete st.respostas[q.id];
+        var v = c.value.trim();
+        var br = data && /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(v);
+        if (br) v = br[3] + '-' + br[2] + '-' + br[1];
+        if (v) st.respostas[q.id] = v; else delete st.respostas[q.id];
         c.removeAttribute('aria-invalid');
         limparFalta(w);
         salvarRascunho();
@@ -534,16 +541,30 @@
     return falhas;
   }
 
-  // Só sai o que está num bloco aberto: rascunho de bloco removido nunca viaja.
-  function foraDeBloco(q) {
-    var fora = false;
+  function deAdicionavel(q) {
+    return Object.keys(adicionaveis).some(function (sid) {
+      return adicionaveis[sid].grupos.some(function (qs) { return qs.indexOf(q) >= 0; });
+    });
+  }
+  // Envio dos blocos: só os abertos E preenchidos, renumerados 1, 2, 3... na ordem da tela.
+  // Bloco 1 vazio com bloco 2 cheio sai como socio1_*: o banco nunca recebe grupo com buraco,
+  // e rascunho de bloco removido nunca viaja.
+  function itensAdicionaveis() {
+    var itens = [];
     Object.keys(adicionaveis).forEach(function (sid) {
       var est = adicionaveis[sid];
-      est.grupos.forEach(function (qs, i) {
-        if (i >= est.abertos && qs.indexOf(q) >= 0) fora = true;
-      });
+      var k = 0;
+      for (var i = 0; i < est.abertos; i++) {
+        var origem = est.grupos[i];
+        if (!origem.some(function (q) { return preenchido(st.respostas[q.id]); })) continue;
+        var destino = est.grupos[k++];
+        origem.forEach(function (q, j) {
+          itens.push({ pergunta_id: destino[j].id, tipo: 'texto',
+            texto: String(st.respostas[q.id]).trim().slice(0, destino[j].max || 120) });
+        });
+      }
     });
-    return fora;
+    return itens;
   }
 
   // ---- validação: aponta cada pergunta que falta, ao lado dela ----
@@ -608,7 +629,7 @@
     }
     var todas = [];
     roteiro.secoes.forEach(function (s) { todas = todas.concat(s.perguntas); });
-    todas = todas.filter(function (q) { return !foraDeBloco(q); });
+    todas = todas.filter(function (q) { return !deAdicionavel(q); });
     var ident = todas.filter(function (q) { return q.id.indexOf('ident_') === 0; });
     var resto = todas.filter(function (q) { return q.id.indexOf('ident_') !== 0; });
 
@@ -618,7 +639,7 @@
       return p.then(function () { var i = itemDe(q); return i && post(i); });
     }, Promise.resolve())
       .then(function () {
-        return Promise.all(resto.map(itemDe).filter(Boolean).map(post));
+        return Promise.all(resto.map(itemDe).filter(Boolean).concat(itensAdicionaveis()).map(post));
       })
       .then(function () {
         ls(chave('enviado'), new Date().toISOString());

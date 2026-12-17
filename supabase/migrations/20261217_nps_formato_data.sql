@@ -137,7 +137,43 @@ begin
         atualizado_at = now();
 end $$;
 
+-- Leitura por respondente: o teto passa de 5000 LINHAS para 1000 SESSOES. Com os socios a
+-- sessao chega a 24 linhas, e o corte por linha comecava a ~200 clientes, partindo uma ficha
+-- no meio (cliente sem nome, socio faltando) sem aviso. Corte por sessao nunca parte ficha.
+create or replace function public.nps_respondentes(p_evento text, p_token uuid)
+returns table (sessao uuid, pergunta_id text, tipo text, valor smallint, texto text,
+               criado timestamptz)
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if not nps_sessao_valida(p_token) then
+    raise exception 'nao autorizado' using errcode = 'NPS01';
+  end if;
+  if not exists (
+    select 1 from nps_config c
+    where c.evento = p_evento
+      and coalesce((c.roteiro ->> 'identificada')::boolean, false)
+  ) then
+    raise exception 'pesquisa anonima' using errcode = 'NPS10';
+  end if;
+  return query
+  with ultimas as (
+    select x.sessao as s, max(x.created_at) as m
+    from nps_respostas x
+    where x.evento = p_evento
+    group by x.sessao
+    order by m desc
+    limit 1000
+  )
+  select r.sessao, r.pergunta_id, r.tipo, r.valor, r.texto, r.created_at
+  from nps_respostas r
+  join ultimas u on u.s = r.sessao
+  where r.evento = p_evento
+  order by r.created_at desc;
+end $$;
+
 revoke execute on function public.nps_gravar(text, uuid, text, text, int, text) from public;
 grant execute on function public.nps_gravar(text, uuid, text, text, int, text) to anon, service_role;
+revoke execute on function public.nps_respondentes(text, uuid) from public;
+grant execute on function public.nps_respondentes(text, uuid) to anon, service_role;
 
 commit;

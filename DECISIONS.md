@@ -309,7 +309,10 @@ e a allowlist do roteiro: o banco continua recusando pergunta que não existe, e
 (AAAA-MM-DD que existe, de 1900 até hoje) mora nele, porque a página é contornável com a anon key.
 Os blocos nunca usam `ident_`: esse prefixo é obrigatório no banco e travaria quem não tem sócio.
 **Consequências:** teto de 4 sócios (o roteiro define; aumentar = acrescentar `socio5_*`). Remover
-um bloco do meio puxa os de baixo, então os grupos gravados são sempre 1, 2, 3 sem buraco. O
+um bloco do meio puxa os de baixo, e o envio renumera só os blocos preenchidos, então os grupos
+gravados são sempre 1, 2, 3 sem buraco. A gravação é upsert e não apaga: um sócio removido depois de
+um envio que falhou no meio pode ficar no banco (raro, aceito). O painel passou a cortar por 1000
+sessões, não por 5000 linhas, para uma ficha de 24 linhas nunca sair partida. O
 gerador recusa seção adicionável em pesquisa anônima: lá todo texto vai para o mural de comentários
 sem dono, e nome com data de nascimento de terceiro não pode cair nele. O painel mostra os sócios
 na ficha do cliente e não os conta como comentário.
