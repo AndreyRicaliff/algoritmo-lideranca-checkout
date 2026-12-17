@@ -124,6 +124,7 @@
   .ficha-notas span { display:flex; justify-content:space-between; gap:8px; min-width:0; }
   .ficha-notas b { font-variant-numeric:tabular-nums; }
   .ficha-txt { font-size:14px; line-height:1.5; margin:10px 0 0; white-space:pre-wrap; overflow-wrap:anywhere; }
+  .ficha-lista { margin:2px 0 0; padding-left:18px; white-space:normal; }
   .ficha-txt small { display:block; color:var(--muted); font-size:11px; text-transform:uppercase; letter-spacing:.06em; }
 </style>
 </head>
@@ -402,6 +403,9 @@
     d.secoes.forEach(function (s) { ordem = ordem.concat(s.perguntas); });
     var tipoDe = {};
     Object.keys(d.perguntas).forEach(function (id) { tipoDe[id] = d.perguntas[id].tipo; });
+    var adic = d.adicionaveis || [];
+    var cadastro = {};
+    adic.forEach(function (a) { a.grupos.forEach(function (g) { g.forEach(function (q) { cadastro[q.id] = 1; }); }); });
 
     var h = '<div class="secao card"><h2 style="font-size:16px;margin:0 0 2px">Respondentes (' +
       lista.length + ')</h2>' +
@@ -418,7 +422,7 @@
       var notas = '', servicos = '', textos = '';
       ordem.forEach(function (id) {
         var v = r[id];
-        if (v === undefined || id === d.idNps || id.indexOf('ident_') === 0) return;
+        if (v === undefined || id === d.idNps || id.indexOf('ident_') === 0 || cadastro[id]) return;
         var t = tipoDe[id];
         if (t === 'multipla') {
           var marcadas = (d.opcoes[id] || []).filter(function (_, i) { return v & (1 << i); });
@@ -431,6 +435,7 @@
           textos += '<p class="ficha-txt"><small>' + esc(rot[id] || id) + '</small>' + esc(v) + '</p>';
         }
       });
+      var blocos = fichaAdicionaveis(adic, r);
       h += '<div class="ficha" data-busca="' + esc(chave) + '">' +
         '<div class="ficha-topo"><div>' +
           '<div class="ficha-nome">' + esc(p.nome || 'Sem nome') + '</div>' +
@@ -439,10 +444,36 @@
           (nps === null ? '<span class="ficha-nps" style="background:var(--muted)">sem recomendação</span>'
             : '<span class="ficha-nps num" style="background:' + corNps(nps) + '">recomendação ' + nps + '</span>') +
         '</div>' + servicos +
-        (notas ? '<div class="ficha-notas">' + notas + '</div>' : '') + textos +
+        (notas ? '<div class="ficha-notas">' + notas + '</div>' : '') + textos + blocos +
       '</div>';
     });
     return h + '</div>';
+  }
+
+  // Blocos adicionáveis (sócios) da ficha: uma linha por bloco preenchido, data em dd/mm/aaaa.
+  function dataBr(v) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v || '');
+    return m ? m[3] + '/' + m[2] + '/' + m[1] : v;
+  }
+  function fichaAdicionaveis(adic, r) {
+    var out = '';
+    adic.forEach(function (a) {
+      var linhas = '';
+      a.grupos.forEach(function (g) {
+        var partes = [];
+        g.forEach(function (q) {
+          var v = r[q.id];
+          if (typeof v !== 'string' || !v.trim()) return;
+          partes.push(q.formato === 'data' ? 'nasc. ' + esc(dataBr(v)) : '<b>' + esc(v) + '</b>');
+        });
+        if (partes.length) linhas += '<li>' + partes.join(' · ') + '</li>';
+      });
+      if (linhas) {
+        out += '<div class="ficha-txt"><small>' + esc(a.titulo) + '</small>' +
+          '<ul class="ficha-lista">' + linhas + '</ul></div>';
+      }
+    });
+    return out;
   }
 
   // Filtro de DOM, não re-render: o campo não perde o foco nem o texto digitado.

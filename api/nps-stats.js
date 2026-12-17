@@ -90,8 +90,22 @@ function resumo(rows, roteiro) {
       id: s.id, titulo: s.titulo,
       perguntas: s.perguntas.map((q) => q.id),
     })),
+    adicionaveis: adicionaveisDe(secoes),
     perguntas,
   };
+}
+
+// Seções adicionáveis (sócios): cadastro, não opinião. O painel mostra cada bloco como uma
+// linha da ficha ("Fulano · 02/05/1980") e elas não contam como comentário.
+function adicionaveisDe(secoes) {
+  return secoes.filter((s) => s.adicionavel && typeof s.adicionavel === 'object').map((s) => {
+    const grupos = [];
+    for (const q of s.perguntas) {
+      if (!Number.isInteger(q.grupo) || q.grupo < 1) continue;
+      (grupos[q.grupo - 1] = grupos[q.grupo - 1] || []).push({ id: q.id, formato: q.formato || null });
+    }
+    return { id: s.id, titulo: s.titulo, item: String(s.adicionavel.item || ''), grupos: grupos.filter(Boolean) };
+  });
 }
 
 // Pesquisa identificada: uma ficha por sessão (quem respondeu + tudo que respondeu).
@@ -144,8 +158,10 @@ module.exports = async function handler(req, res) {
         await nps.rpc('nps_respondentes', { p_evento: evento, p_token: token }));
       corpo.textos = [];
       // "comentários" aqui = quem escreveu em alguma pergunta aberta (não há 'comentario')
+      const cadastro = new Set(corpo.adicionaveis
+        .flatMap((a) => a.grupos.flatMap((g) => g.map((q) => q.id))));
       const abertas = Object.keys(corpo.rotulos).filter((id) => !/^ident_/.test(id) &&
-        corpo.perguntas[id] === undefined);
+        !cadastro.has(id) && corpo.perguntas[id] === undefined);
       corpo.comentariosN = corpo.respondentes
         .filter((p) => abertas.some((id) => typeof p.respostas[id] === 'string')).length;
     } else {

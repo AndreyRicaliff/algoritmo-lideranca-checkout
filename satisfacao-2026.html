@@ -94,6 +94,19 @@
     padding:10px 12px; margin:14px 0 0; }
   .hp { position:absolute; left:-9999px; width:1px; height:1px; overflow:hidden; }
 
+  /* seção adicionável (sócios): um bloco por pessoa, aberto pelo botão */
+  .bloco { border:1.5px solid var(--roxo-borda); border-radius:14px; padding:14px; margin-bottom:12px; }
+  .bloco-cab { display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:4px; }
+  .bloco-cab b { font-size:15px; color:var(--roxo-escuro); }
+  .remover { background:none; border:0; color:var(--mu); font-size:14px; font-weight:600; cursor:pointer;
+    min-height:44px; padding:0 4px; text-decoration:underline; text-underline-offset:3px; }
+  .remover:hover { color:var(--erro); }
+  .adicionar { display:flex; align-items:center; justify-content:center; gap:8px; width:100%; min-height:48px;
+    border:1.5px dashed var(--roxo-claro); border-radius:12px; background:var(--roxo-suave);
+    color:var(--roxo); font-size:15px; font-weight:700; cursor:pointer; }
+  .adicionar:hover { border-style:solid; }
+  input.campo[type="date"] { min-height:48px; }
+
   .err { color:var(--erro); font-size:14px; font-weight:600; text-align:center; min-height:22px; margin:0 0 10px; }
   .go { display:flex; align-items:center; justify-content:center; gap:10px; width:100%; min-height:56px;
     border:0; border-radius:14px; padding:16px; font-size:17px; font-weight:800; cursor:pointer; color:#fff;
@@ -262,6 +275,11 @@
       var idTitulo = 'sec-' + s.id;
       card.setAttribute('aria-labelledby', idTitulo);
       cabecalho(card, si + 1, s, idTitulo);
+      if (s.adicionavel) {
+        montarAdicionavel(card, s);
+        form.appendChild(card);
+        return;
+      }
       var ehIdent = s.perguntas.every(function (q) { return q.id.indexOf('ident_') === 0; });
       var primeiraEscala = true;
 
@@ -379,6 +397,155 @@
     atualizarProgresso();
   }
 
+  // ---- seção adicionável (sócios): blocos opcionais, abertos um a um pelo botão ----
+  // Cada bloco é um "grupo" do roteiro (socio1_*, socio2_*...). Bloco vazio não envia nada;
+  // bloco começado precisa ficar completo. Remover um bloco do meio puxa os de baixo para
+  // cima, para os grupos enviados serem sempre 1, 2, 3... sem buraco.
+  var adicionaveis = {};          // id da seção -> { grupos: [[perguntas]], abertos: n }
+
+  function hojeIso() {
+    var d = new Date();
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' +
+      String(d.getDate()).padStart(2, '0');
+  }
+  // Mesma regra do banco (NPS12): AAAA-MM-DD que existe, de 1900 até hoje.
+  function dataValida(v) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v || '');
+    if (!m) return false;
+    var d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
+    if (d.getUTCMonth() !== +m[2] - 1 || d.getUTCDate() !== +m[3]) return false;
+    return v >= '1900-01-01' && v <= hojeIso();
+  }
+  function preenchido(v) { return typeof v === 'string' && v.trim() !== ''; }
+
+  function montarAdicionavel(card, s) {
+    var porGrupo = {};
+    s.perguntas.forEach(function (q) { (porGrupo[q.grupo] = porGrupo[q.grupo] || []).push(q); });
+    var grupos = Object.keys(porGrupo).map(Number).sort(function (a, b) { return a - b; })
+      .map(function (g) { return porGrupo[g]; });
+    // rascunho salvo reabre os blocos que já tinham algo escrito
+    var abertos = 0;
+    grupos.forEach(function (qs, i) {
+      if (qs.some(function (q) { return preenchido(st.respostas[q.id]); })) abertos = i + 1;
+    });
+    var est = adicionaveis[s.id] = { grupos: grupos, abertos: abertos };
+    var cfg = s.adicionavel;
+    var lista = mk('div');
+    var botao = mk('button', 'adicionar');
+    botao.type = 'button';
+
+    function campo(q) {
+      var data = q.formato === 'data';
+      var w = mk('div');
+      w.id = 'q-' + q.id;
+      var lab = mk('label', 'l', q.texto);
+      lab.htmlFor = 'campo-' + q.id;
+      var c = mk('input', 'campo');
+      c.id = 'campo-' + q.id;
+      c.type = data ? 'date' : 'text';
+      c.autocomplete = 'off';
+      if (data) { c.min = '1900-01-01'; c.max = hojeIso(); } else { c.maxLength = q.max || 120; }
+      if (typeof st.respostas[q.id] === 'string') c.value = st.respostas[q.id];
+      c.addEventListener('input', function () {
+        if (c.value.trim()) st.respostas[q.id] = c.value; else delete st.respostas[q.id];
+        c.removeAttribute('aria-invalid');
+        limparFalta(w);
+        salvarRascunho();
+      });
+      w.appendChild(lab);
+      w.appendChild(c);
+      return w;
+    }
+
+    function remover(i) {
+      for (var g = i; g < est.abertos - 1; g++) {
+        grupos[g].forEach(function (q, k) {
+          var v = st.respostas[grupos[g + 1][k].id];
+          if (v === undefined) delete st.respostas[q.id]; else st.respostas[q.id] = v;
+        });
+      }
+      grupos[est.abertos - 1].forEach(function (q) { delete st.respostas[q.id]; });
+      est.abertos--;
+      salvarRascunho();
+      desenhar();
+      botao.focus();
+    }
+
+    function desenhar() {
+      lista.replaceChildren();
+      for (var i = 0; i < est.abertos; i++) (function (i) {
+        var b = mk('div', 'bloco');
+        b.setAttribute('role', 'group');
+        b.setAttribute('aria-label', cfg.item + ' ' + (i + 1));
+        var cab = mk('div', 'bloco-cab');
+        cab.appendChild(mk('b', null, cfg.item + ' ' + (i + 1)));
+        var r = mk('button', 'remover', 'Remover');
+        r.type = 'button';
+        r.setAttribute('aria-label', 'Remover ' + cfg.item.toLowerCase() + ' ' + (i + 1));
+        r.onclick = function () { remover(i); };
+        cab.appendChild(r);
+        b.appendChild(cab);
+        grupos[i].forEach(function (q) { b.appendChild(campo(q)); });
+        lista.appendChild(b);
+      })(i);
+      botao.hidden = est.abertos >= grupos.length;
+      botao.textContent = '+ ' + (est.abertos ? cfg.botao.replace(/^Adicionar /, 'Adicionar outro ') : cfg.botao);
+    }
+
+    botao.onclick = function () {
+      est.abertos++;
+      desenhar();
+      var primeiro = lista.lastChild && lista.lastChild.querySelector('input');
+      if (primeiro) primeiro.focus();
+    };
+    card.appendChild(lista);
+    card.appendChild(botao);
+    card.appendChild(mk('p', 'lgpd',
+      'Opcional. Nome e data de nascimento dos sócios ficam só com a equipe da AG, para o ' +
+      'relacionamento com a sua empresa (como lembrar aniversários). Informe apenas com o ' +
+      'conhecimento do sócio.'));
+    desenhar();
+  }
+
+  // Bloco começado precisa estar completo e com data válida. Devolve os ids com problema.
+  function validarAdicionaveis() {
+    var falhas = [];
+    Object.keys(adicionaveis).forEach(function (sid) {
+      var est = adicionaveis[sid];
+      for (var i = 0; i < est.abertos; i++) {
+        var qs = est.grupos[i];
+        if (!qs.some(function (q) { return preenchido(st.respostas[q.id]); })) continue;
+        qs.forEach(function (q) {
+          var v = st.respostas[q.id];
+          var msg = !preenchido(v) ? 'Campo obrigatório.'
+            : q.formato === 'data' && !dataValida(v) ? 'Data inválida.'
+            : null;
+          if (!msg) return;
+          falhas.push(q.id);
+          var el = document.getElementById('q-' + q.id);
+          if (!el || el.querySelector('.aviso-campo')) return;
+          el.classList.add('faltando');
+          var c = document.getElementById('campo-' + q.id);
+          if (c) c.setAttribute('aria-invalid', 'true');
+          el.appendChild(mk('p', 'aviso-campo', msg));
+        });
+      }
+    });
+    return falhas;
+  }
+
+  // Só sai o que está num bloco aberto: rascunho de bloco removido nunca viaja.
+  function foraDeBloco(q) {
+    var fora = false;
+    Object.keys(adicionaveis).forEach(function (sid) {
+      var est = adicionaveis[sid];
+      est.grupos.forEach(function (qs, i) {
+        if (i >= est.abertos && qs.indexOf(q) >= 0) fora = true;
+      });
+    });
+    return fora;
+  }
+
   // ---- validação: aponta cada pergunta que falta, ao lado dela ----
   function validar() {
     var faltam = obrigatorias.filter(function (id) { return !respondida(id); });
@@ -426,19 +593,22 @@
   function enviar(go, err) {
     err.textContent = '';
     var faltam = validar();
-    if (faltam.length) {
+    var blocos = validarAdicionaveis();
+    if (faltam.length || blocos.length) {
       var temNota = faltam.some(function (id) { return id.indexOf('ident_') !== 0; });
       var temIdent = faltam.some(function (id) { return id.indexOf('ident_') === 0; });
       err.textContent = temNota && temIdent
         ? 'Responda todas as notas de 1 a 5, a chance de indicar a AG e informe seu nome e empresa.'
         : temNota ? 'Responda todas as notas de 1 a 5 e a chance de indicar a AG.'
-        : 'Informe seu nome e sua empresa para enviar.';
-      var alvo = document.getElementById('q-' + faltam[0]);
+        : temIdent ? 'Informe seu nome e sua empresa para enviar.'
+        : 'Confira o nome e a data de nascimento do sócio, ou remova o bloco.';
+      var alvo = document.getElementById('q-' + (faltam[0] || blocos[0]));
       if (alvo) alvo.scrollIntoView({ behavior: reduzido ? 'auto' : 'smooth', block: 'center' });
       return;
     }
     var todas = [];
     roteiro.secoes.forEach(function (s) { todas = todas.concat(s.perguntas); });
+    todas = todas.filter(function (q) { return !foraDeBloco(q); });
     var ident = todas.filter(function (q) { return q.id.indexOf('ident_') === 0; });
     var resto = todas.filter(function (q) { return q.id.indexOf('ident_') !== 0; });
 
@@ -487,6 +657,7 @@
       sessao = novoUuid();
       ls(chave('sessao'), sessao);
       st.respostas = {};
+      adicionaveis = {};
       montar();
       window.scrollTo(0, 0);
     };

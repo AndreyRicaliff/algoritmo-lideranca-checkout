@@ -106,6 +106,45 @@ for (const s of r.secoes || []) {
       if (q.tipo !== 'nps') erros.push(`pergunta "${q.id}": só pergunta nps pode ser principal`);
     }
     if (!q.texto) erros.push(`pergunta "${q.id}": sem texto`);
+    // Data viaja como texto AAAA-MM-DD; quem recusa data inválida é o banco (NPS12).
+    if (q.formato !== undefined && !(q.formato === 'data' && q.tipo === 'texto')) {
+      erros.push(`pergunta "${q.id}": "formato" só aceita "data", e só em pergunta texto`);
+    }
+  }
+  validarAdicionavel(s);
+}
+
+// Seção adicionável (ex.: sócios): blocos opcionais que a pessoa abre com um botão. Cada
+// bloco é um "grupo" numerado de perguntas de texto. Nunca é identificação: ident_ é
+// obrigatório no banco, e um bloco opcional não pode travar o envio.
+function validarAdicionavel(s) {
+  const temGrupo = (s.perguntas || []).some((q) => q.grupo !== undefined);
+  if (!s.adicionavel) {
+    if (temGrupo) erros.push(`seção "${s.id}": "grupo" só existe em seção "adicionavel"`);
+    return;
+  }
+  // Em pesquisa anônima todo texto vai para o mural de comentários sem dono: nome e
+  // nascimento de terceiro não podem cair lá. Cadastro só em pesquisa identificada.
+  if (r.identificada !== true) {
+    erros.push(`seção "${s.id}": adicionavel só existe em pesquisa identificada`);
+  }
+  const a = s.adicionavel;
+  if (typeof a !== 'object' || !a.item || !a.botao) {
+    erros.push(`seção "${s.id}": adicionavel precisa de "item" e "botao"`);
+  }
+  const grupos = new Set();
+  for (const q of s.perguntas || []) {
+    if (!Number.isInteger(q.grupo) || q.grupo < 1) {
+      erros.push(`pergunta "${q.id}": em seção adicionavel, "grupo" é inteiro a partir de 1`);
+    } else {
+      grupos.add(q.grupo);
+    }
+    if (q.tipo !== 'texto') erros.push(`pergunta "${q.id}": seção adicionavel só tem texto`);
+    if (/^ident_/.test(q.id || '')) erros.push(`pergunta "${q.id}": ident_ não pode ser opcional`);
+  }
+  const ordenados = [...grupos].sort((x, y) => x - y);
+  if (ordenados.some((g, i) => g !== i + 1)) {
+    erros.push(`seção "${s.id}": grupos precisam ser 1, 2, 3... sem buraco`);
   }
 }
 if (nNps === 0) erros.push('nenhuma pergunta tipo "nps" — a pesquisa não teria eNPS');
